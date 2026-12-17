@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vườn Hán Ngữ · 汉语乐园</title>
+<link rel="stylesheet" href="/css/portal.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%AE%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">🏮 <span class="zh">汉语乐园</span> <span class="vi">Vườn Hán Ngữ</span></div>
+  <div class="sp"></div>
+  <div id="who" class="row"></div>
+</div>
+<div id="app"></div>
+
+<script src="/shared/avatar.js"></script>
+<script src="/js/common.js"></script>
+<script>
+const app = document.getElementById('app');
+const DIFF = { easy: 'Dễ', normal: 'Vừa', hard: 'Khó', free: 'Tự chọn' };
+
+async function boot() {
+  const st = await api('/api/setup-status');
+  if (st.needsSetup) return renderSetup();
+  try { const r = await api('/api/me'); ME = r.user; renderLobby(); }
+  catch { renderLogin(); }
+}
+
+function renderSetup() {
+  app.innerHTML = `<div class="center"><div class="card login-box">
+    <div class="lantern">🏮🧧🏮</div><h2>Tạo tài khoản giáo viên</h2>
+    <p class="muted">Lần đầu chạy máy chủ. Tài khoản này là chủ server, có quyền tạo tài khoản học viên.</p>
+    <form id="f"><label>Họ tên hiển thị</label><input name="displayName" value="Giáo viên" required>
+    <label>Tên đăng nhập</label><input name="username" required autocomplete="username" placeholder="vd: cogiao">
+    <label>Mật khẩu (tối thiểu 6 ký tự)</label><input name="password" type="password" required autocomplete="new-password">
+    <p class="err" id="e"></p><button style="width:100%">Tạo tài khoản quản trị</button></form></div></div>`;
+  form('#f', async d => { await api('/api/setup', { method: 'POST', body: d }); await api('/api/login', { method: 'POST', body: d }); location.href = '/admin'; }, '#e');
+}
+
+function renderLogin() {
+  document.getElementById('who').innerHTML = '';
+  app.innerHTML = `<div class="center"><div class="card login-box">
+    <div class="lantern">🏮🌸🏮</div><h2>Đăng nhập <span class="zh">登录</span></h2>
+    <p class="muted">Dùng tài khoản giáo viên cấp cho bạn.</p>
+    <form id="f"><label>Tên đăng nhập <span class="muted">· 用户名</span></label><input name="username" required autocomplete="username" autocapitalize="none">
+    <label>Mật khẩu <span class="muted">· 密码</span></label><input name="password" type="password" required autocomplete="current-password">
+    <p class="err" id="e"></p><button style="width:100%">Vào học 🎉</button></form></div></div>`;
+  form('#f', async d => { const r = await api('/api/login', { method: 'POST', body: d }); ME = r.user; renderLobby(); }, '#e');
+}
+
+function header() {
+  document.getElementById('who').innerHTML = `
+    <span>Xin chào, <b>${esc(ME.displayName)}</b>${ME.className ? ` · ${esc(ME.className)}` : ''}</span>
+    ${ME.role === 'admin' ? '<a class="btn" href="/admin">⚙️ Quản trị</a>' : ''}
+    <button class="small" id="pwBtn">🔑 Đổi mật khẩu</button>
+    <button class="small" id="outBtn">Đăng xuất</button>`;
+  document.getElementById('outBtn').onclick = async () => { await api('/api/logout', { method: 'POST' }); ME = null; renderLogin(); };
+  document.getElementById('pwBtn').onclick = changePw;
+}
+
+async function renderLobby(tab) {
+  header();
+  tab = tab || 'games';
+  app.innerHTML = `<div class="wrap">
+    <div class="tabs"><button data-t="games" class="${tab === 'games' ? 'on' : ''}">🎮 Trò chơi của tôi</button>
+    <button data-t="rank" class="${tab === 'rank' ? 'on' : ''}">🏆 Bảng xếp hạng</button></div>
+    <div id="body"></div></div>`;
+  app.querySelectorAll('.tabs button').forEach(b => b.onclick = () => renderLobby(b.dataset.t));
+  const body = document.getElementById('body');
+  const { games } = await api('/api/games');
+  if (tab === 'games') {
+    if (!games.length) { body.innerHTML = `<div class="card">Bạn chưa được giao trò chơi nào. Hãy nhờ giáo viên mở trò chơi cho bạn nhé!</div>`; return; }
+    body.innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${games.map(g => {
+      const pct = Math.round(100 * g.summary.completed / (g.levels || 1));
+      return `<div class="card game-card"><div class="cover" style="${g.cover && g.cover.bg ? `background:${g.cover.bg}` : ''}">${(g.cover && g.cover.emoji) || '🎮'}<span class="zh">${esc(g.subtitle || '')}</span></div>
+      <div class="body"><h3 style="margin:0">${esc(g.title)}</h3><div class="muted">${esc(g.description || '')}</div>
+      <div class="row"><span class="pill ${g.difficulty}">Độ khó: ${DIFF[g.difficulty]}</span>${(g.tags || []).map(t => `<span class="pill">${esc(t)}</span>`).join('')}</div>
+      <div class="row" style="justify-content:space-between"><span>⭐ ${g.summary.stars} · 🏅 ${g.summary.totalScore} điểm</span><span>${g.summary.completed}/${g.levels} ải</span></div>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+      <a class="btn" style="justify-content:center;margin-top:6px" href="/games/${g.id}/">${g.summary.completed ? 'Chơi tiếp ▶' : 'Bắt đầu ▶'}</a></div></div>`; }).join('')}</div>`;
+  } else {
+    body.innerHTML = `<div class="card"><div class="toolbar"><b>Trò chơi:</b><select id="gsel"><option value="">Tất cả trò chơi</option>${games.map(g => `<option value="${g.id}">${esc(g.title)}</option>`).join('')}</select>
+      ${ME.className ? `<span class="muted">Xếp hạng trong lớp ${esc(ME.className)}</span>` : ''}</div><div id="lb"></div></div>`;
+    const load = async () => { const r = await api('/api/leaderboard?game=' + encodeURIComponent(document.getElementById('gsel').value)); document.getElementById('lb').innerHTML = lbTable(r.rows, r.me); };
+    document.getElementById('gsel').onchange = load; load();
+  }
+}
+
+function changePw() {
+  const m = modal(`<h3>Đổi mật khẩu</h3><form id="pf"><label>Mật khẩu cũ</label><input name="oldPassword" type="password" required>
+    <label>Mật khẩu mới (tối thiểu 6 ký tự)</label><input name="newPassword" type="password" required>
+    <p class="err" id="pe"></p><div class="row"><button>Lưu</button><button type="button" class="gray" data-close>Huỷ</button></div></form>`);
+  form('#pf', async d => { await api('/api/me/password', { method: 'POST', body: d }); m.close(); toast('Đã đổi mật khẩu'); }, '#pe');
+}
+boot();
+</script>
+</body>
+</html>

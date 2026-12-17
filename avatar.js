@@ -1,0 +1,192 @@
+// Bộ vẽ nhân vật chibi phong cách Việt (SVG). Dùng chung cho cổng và các trò chơi.
+(function (global) {
+  const SKINS = ['#fde6cf', '#f8d3ae', '#ecbb8f', '#d49c6c', '#aa7045'];
+  const HAIR_COLORS = ['#1d1714', '#3b2418', '#6a3d25', '#8f5a2b', '#5b1b25', '#b8b8c0'];
+  const OUTFIT_COLORS = ['#d7263d', '#f2b705', '#1e6fd9', '#f06292', '#2e9d5b', '#7e57c2', '#ffffff', '#1f2a44'];
+
+  const OPTIONS = {
+    gender: [['f', 'Nữ', '女'], ['m', 'Nam', '男']],
+    face: [['round', 'Mặt tròn', '圆脸'], ['oval', 'Trái xoan', '瓜子脸'], ['square', 'Mặt vuông', '方脸'], ['heart', 'Trái tim', '心形脸']],
+    hair: [['long', 'Tóc dài thề', '长发'], ['ponytail', 'Đuôi ngựa', '马尾'], ['bun', 'Búi tó', '发髻'], ['bob', 'Tóc ngắn bob', '短发'],
+      ['braids', 'Hai bím', '辫子'], ['short', 'Tóc ngắn', '短发'], ['side', 'Rẽ ngôi', '分头'], ['spiky', 'Tóc dựng', '刺猬头'],
+      ['buzz', 'Đầu đinh', '寸头'], ['topknot', 'Búi củ hành', '发髻']],
+    eyes: [['round', 'Mắt tròn', '圆眼睛'], ['big', 'Mắt to long lanh', '大眼睛'], ['almond', 'Mắt một mí', '单眼皮'], ['smile', 'Mắt cười', '笑眼'], ['wink', 'Nháy mắt', '眨眼']],
+    nose: [['dot', 'Mũi nhỏ', '小鼻子'], ['line', 'Mũi thon', '高鼻子'], ['button', 'Mũi tròn', '圆鼻子']],
+    mouth: [['smile', 'Cười mỉm', '微笑'], ['grin', 'Cười tươi', '大笑'], ['small', 'Chúm chím', '小嘴'], ['cat', 'Miệng mèo', '猫咪嘴'], ['open', 'Ngạc nhiên', '惊讶']],
+    outfit: [['aodai', 'Áo dài', '奥黛'], ['tuthan', 'Áo tứ thân', '四身衣'], ['baba', 'Áo bà ba', '巴巴衫'], ['gam', 'Áo gấm Tết', '锦缎衣'], ['modern', 'Áo len & quần jean', '毛衣']],
+    headAcc: [['none', 'Không', '无'], ['nonla', 'Nón lá', '斗笠'], ['khandong', 'Khăn đóng', '头巾'], ['khanvan', 'Khăn vấn (mấn)', '包头巾'], ['hoamai', 'Hoa mai cài tóc', '梅花'], ['bow', 'Nơ đỏ', '蝴蝶结']],
+    faceAcc: [['none', 'Không', '无'], ['glasses', 'Kính tròn', '眼镜'], ['blush', 'Má hồng', '腮红']],
+    handAcc: [['none', 'Không', '无'], ['lixi', 'Bao lì xì', '红包'], ['quat', 'Quạt giấy', '扇子'], ['dao', 'Cành đào', '桃花'], ['longden', 'Đèn lồng', '灯笼']]
+  };
+  const DEFAULTS = {
+    f: { gender: 'f', skin: 1, face: 'oval', hair: 'long', hairColor: 0, eyes: 'big', nose: 'dot', mouth: 'smile', outfit: 'aodai', outfitColor: 0, headAcc: 'hoamai', faceAcc: 'blush', handAcc: 'lixi' },
+    m: { gender: 'm', skin: 1, face: 'round', hair: 'short', hairColor: 0, eyes: 'round', nose: 'dot', mouth: 'grin', outfit: 'gam', outfitColor: 2, headAcc: 'none', faceAcc: 'none', handAcc: 'lixi' }
+  };
+
+  function shade(hex, amt) {
+    let c = hex.replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join('');
+    const n = parseInt(c, 16);
+    let r = (n >> 16) + amt, g = ((n >> 8) & 255) + amt, b = (n & 255) + amt;
+    r = Math.max(0, Math.min(255, r)); g = Math.max(0, Math.min(255, g)); b = Math.max(0, Math.min(255, b));
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+
+  const FACES = {
+    round: 'M50,90 C50,40 150,40 150,90 C150,128 128,142 100,142 C72,142 50,128 50,90 Z',
+    oval: 'M54,88 C54,38 146,38 146,88 C146,118 126,146 100,146 C74,146 54,118 54,88 Z',
+    square: 'M52,86 C52,40 148,40 148,86 L146,118 C144,134 124,142 100,142 C76,142 56,134 54,118 Z',
+    heart: 'M50,84 C50,38 150,38 150,84 C150,108 122,140 100,148 C78,140 50,108 50,84 Z'
+  };
+
+  function hairBack(style, c) {
+    const d = shade(c, -18);
+    switch (style) {
+      case 'long': return `<path d="M44,92 C38,26 162,26 156,92 L164,204 Q100,220 36,204 Z" fill="${c}"/><path d="M60,120 L56,200 M140,120 L146,200" stroke="${d}" stroke-width="2" fill="none" opacity=".5"/>`;
+      case 'ponytail': return `<path d="M136,48 C186,58 186,140 162,178 C170,128 160,86 136,72 Z" fill="${c}"/><circle cx="142" cy="56" r="7" fill="#d7263d"/>`;
+      case 'bun': return `<circle cx="100" cy="30" r="21" fill="${c}"/><path d="M84,24 Q100,14 116,24" stroke="${d}" stroke-width="2" fill="none"/><path d="M118,18 L138,6" stroke="#c99a2e" stroke-width="3"/><circle cx="139" cy="5" r="3" fill="#d7263d"/>`;
+      case 'bob': return `<path d="M42,92 C38,28 162,28 158,92 L160,140 Q152,150 140,144 L60,144 Q48,150 40,140 Z" fill="${c}"/>`;
+      case 'braids': {
+        let s = `<path d="M46,92 C40,30 160,30 154,92 L156,110 L44,110 Z" fill="${c}"/>`;
+        for (const x of [50, 150]) for (let i = 0; i < 6; i++) s += `<ellipse cx="${x}" cy="${112 + i * 14}" rx="${9 - i * 0.6}" ry="9" fill="${i % 2 ? d : c}"/>`;
+        s += `<circle cx="50" cy="196" r="5" fill="#d7263d"/><circle cx="150" cy="196" r="5" fill="#d7263d"/>`;
+        return s;
+      }
+      case 'topknot': return `<circle cx="100" cy="30" r="15" fill="${c}"/><rect x="92" y="38" width="16" height="6" fill="#d7263d" rx="2"/>`;
+      default: return '';
+    }
+  }
+  function hairFront(style, c) {
+    const d = shade(c, 25);
+    const hl = `stroke="${d}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".55"`;
+    switch (style) {
+      case 'long': return `<path d="M48,102 C40,32 160,32 152,102 C150,76 140,62 128,58 C116,74 98,74 86,62 C74,72 60,78 48,102 Z" fill="${c}"/><path d="M70,48 Q90,40 110,42" ${hl}/>`;
+      case 'ponytail': return `<path d="M48,98 C40,34 160,30 152,96 C142,70 120,58 96,56 C80,64 62,76 48,98 Z" fill="${c}"/><path d="M76,46 Q96,38 118,44" ${hl}/>`;
+      case 'bun': case 'braids': return `<path d="M48,98 C42,36 158,36 152,98 C146,70 128,54 100,54 C72,54 54,70 48,98 Z" fill="${c}"/><path d="M100,40 L100,54" stroke="${shade(c, -20)}" stroke-width="2"/><path d="M68,50 Q80,44 92,44" ${hl}/>`;
+      case 'bob': return `<path d="M48,100 C42,32 158,32 152,100 L150,80 Q100,70 50,80 Z" fill="${c}"/><path d="M70,48 Q92,40 116,44" ${hl}/>`;
+      case 'short': return `<path d="M48,96 C42,38 74,22 100,22 C128,22 158,38 152,96 C150,80 146,68 138,62 C120,70 96,66 80,58 C70,66 56,74 48,96 Z" fill="${c}"/><path d="M76,36 Q96,28 118,34" ${hl}/>`;
+      case 'side': return `<path d="M48,98 C42,36 76,18 104,20 C134,22 158,42 152,98 C148,74 140,62 130,56 C110,66 84,70 62,66 C56,74 50,84 48,98 Z" fill="${c}"/><path d="M84,34 Q104,26 126,34" ${hl}/>`;
+      case 'spiky': return `<path d="M48,96 C44,60 52,44 60,40 L56,22 L74,32 L80,12 L94,28 L104,8 L112,28 L128,14 L128,34 L146,28 L140,46 C150,56 154,74 152,96 C146,74 136,64 124,62 C108,70 86,68 72,62 C60,70 52,80 48,96 Z" fill="${c}"/>`;
+      case 'buzz': return `<path d="M50,86 C48,38 152,38 150,86 C146,62 128,50 100,50 C72,50 54,62 50,86 Z" fill="${c}"/>`;
+      case 'topknot': return `<path d="M49,92 C44,36 156,36 151,92 C146,66 128,52 100,52 C72,52 54,66 49,92 Z" fill="${c}"/><path d="M100,40 L100,52" stroke="${shade(c, -20)}" stroke-width="2"/>`;
+      default: return '';
+    }
+  }
+
+  function eye(style, x, y, female, side) {
+    const lash = female ? `<path d="M${x + side * 7},${y - 6} l${side * 4},-3 M${x + side * 8},${y - 2} l${side * 4},-1" stroke="#2b1a12" stroke-width="2" stroke-linecap="round"/>` : '';
+    switch (style) {
+      case 'big': return `<ellipse cx="${x}" cy="${y}" rx="9" ry="10.5" fill="#fff"/><circle cx="${x}" cy="${y + 1}" r="7.2" fill="#4a2c1a"/><circle cx="${x}" cy="${y + 1}" r="3.8" fill="#120a06"/><circle cx="${x + 2.6}" cy="${y - 2.4}" r="2.4" fill="#fff"/><circle cx="${x - 2.6}" cy="${y + 4}" r="1.2" fill="#fff"/><path d="M${x - 9},${y - 5} Q${x},${y - 13} ${x + 9},${y - 5}" stroke="#2b1a12" stroke-width="2.4" fill="none"/>${lash}`;
+      case 'almond': return `<path d="M${x - 10},${y} Q${x},${y - 7} ${x + 10},${y} Q${x},${y + 5} ${x - 10},${y} Z" fill="#fff"/><circle cx="${x}" cy="${y - 0.5}" r="3.8" fill="#1d120c"/><circle cx="${x + 1.3}" cy="${y - 1.8}" r="1.1" fill="#fff"/><path d="M${x - 10},${y} Q${x},${y - 8} ${x + 10},${y}" stroke="#1d120c" stroke-width="2.6" fill="none"/>${lash}`;
+      case 'smile': return `<path d="M${x - 8},${y + 2} Q${x},${y - 7} ${x + 8},${y + 2}" stroke="#2b1a12" stroke-width="3" fill="none" stroke-linecap="round"/>${lash}`;
+      case 'dh': return `<g class="nl"><path d="M${x - 9},${y + 1} Q${x},${y - 6} ${x + 9},${y + 1}" stroke="#1b1410" stroke-width="2.6" fill="none" style="stroke:#1b1410!important"/><circle cx="${x}" cy="${y + 1}" r="3.4" fill="#1b1410"/></g>`;
+      default: return `<ellipse cx="${x}" cy="${y}" rx="7" ry="8" fill="#fff"/><circle cx="${x}" cy="${y + 1}" r="5" fill="#2b1a12"/><circle cx="${x + 2}" cy="${y - 2}" r="1.8" fill="#fff"/>${lash}`;
+    }
+  }
+
+  function outfit(o, c) {
+    const d = shade(c, -35), l = shade(c, 30);
+    const gold = '#f5c542';
+    const sleeves = (col) => `<path d="M72,152 Q54,170 56,198 L68,199 Q68,176 80,164 Z" fill="${col}"/><path d="M128,152 Q146,170 144,198 L132,199 Q132,176 120,164 Z" fill="${col}"/>`;
+    const shoes = `<ellipse cx="88" cy="250" rx="11" ry="5" fill="#3a2418"/><ellipse cx="112" cy="250" rx="11" ry="5" fill="#3a2418"/>`;
+    const legs = (col) => `<rect x="79" y="212" width="19" height="38" rx="6" fill="${col}"/><rect x="102" y="212" width="19" height="38" rx="6" fill="${col}"/>`;
+    const flowers = (n, col) => { let s = ''; const pts = [[90, 172], [112, 186], [94, 205], [116, 222], [86, 228], [108, 162]]; for (let i = 0; i < n; i++) { const [x, y] = pts[i]; s += `<g fill="${col}" opacity=".85"><circle cx="${x}" cy="${y - 3}" r="2.6"/><circle cx="${x + 3}" cy="${y}" r="2.6"/><circle cx="${x}" cy="${y + 3}" r="2.6"/><circle cx="${x - 3}" cy="${y}" r="2.6"/><circle cx="${x}" cy="${y}" r="1.6" fill="#fff"/></g>`; } return s; };
+    switch (o) {
+      case 'aodai': return legs('#ffffff') + shoes + `<path d="M70,150 Q100,140 130,150 L136,204 L132,242 L104,242 L100,214 L96,242 L68,242 L64,204 Z" fill="${c}" stroke="${d}" stroke-width="1.5"/><path d="M100,214 L100,242" stroke="${d}" stroke-width="1.2"/>` + sleeves(c) + `<rect x="91" y="140" width="18" height="11" rx="3" fill="${c}" stroke="${d}"/><path d="M100,151 Q112,156 122,152" stroke="${gold}" stroke-width="2" fill="none"/>` + flowers(5, c === '#f2b705' ? '#d7263d' : gold);
+      case 'tuthan': return legs('#2a1a14') + shoes + `<path d="M66,206 L134,206 L138,246 L62,246 Z" fill="#2a1a14"/><path d="M70,150 Q100,142 130,150 L134,208 L66,208 Z" fill="#7b4a2a"/><path d="M88,150 L100,170 L112,150 L114,206 L86,206 Z" fill="${c}"/><rect x="64" y="196" width="72" height="9" rx="3" fill="${l}"/><path d="M120,204 L124,236 L130,234 L126,204 Z" fill="${l}"/>` + sleeves('#7b4a2a');
+      case 'baba': return legs('#2b2b33') + shoes + `<path d="M70,150 Q100,142 130,150 L134,214 L66,214 Z" fill="${c}" stroke="${d}" stroke-width="1.5"/><path d="M100,150 L100,214" stroke="${d}" stroke-width="1.5"/><circle cx="104" cy="166" r="2" fill="${d}"/><circle cx="104" cy="182" r="2" fill="${d}"/><circle cx="104" cy="198" r="2" fill="${d}"/><path d="M74,196 h14 v12 h-14 z M112,196 h14 v12 h-14 z" fill="none" stroke="${d}"/>` + sleeves(c);
+      case 'gam': return legs('#efe3c6') + shoes + `<path d="M70,150 Q100,140 130,150 L136,204 L132,232 L68,232 L64,204 Z" fill="${c}" stroke="${d}" stroke-width="1.5"/>` + sleeves(c) + `<rect x="91" y="140" width="18" height="11" rx="3" fill="${c}" stroke="${gold}" stroke-width="1.5"/><path d="M100,151 Q112,156 122,152" stroke="${gold}" stroke-width="2" fill="none"/>` +
+        `<g stroke="${gold}" stroke-width="1.6" fill="none" opacity=".9"><circle cx="86" cy="176" r="6"/><circle cx="114" cy="176" r="6"/><circle cx="86" cy="206" r="6"/><circle cx="114" cy="206" r="6"/><path d="M100,186 l5,5 l-5,5 l-5,-5 z"/><path d="M100,214 l5,5 l-5,5 l-5,-5 z"/></g>`;
+      case 'modern': return legs('#3a5f9e') + shoes + `<path d="M70,150 Q100,142 130,150 L134,214 L66,214 Z" fill="${c}"/><rect x="66" y="176" width="68" height="8" fill="${l}"/><rect x="66" y="206" width="68" height="8" rx="3" fill="${d}"/><path d="M90,148 Q100,160 110,148" fill="${d}"/>` + sleeves(c) + `<path d="M56,190 h12 M132,190 h12" stroke="${l}" stroke-width="5"/>`;
+    }
+    return '';
+  }
+
+  function headAcc(a, c) {
+    switch (a) {
+      case 'nonla': return `<path d="M24,66 L100,6 L176,66 Q100,80 24,66 Z" fill="#ead08c" stroke="#b9963d" stroke-width="2"/><path d="M100,6 L62,70 M100,6 L138,70 M100,6 L100,74 M100,6 L44,68 M100,6 L156,68" stroke="#c7a64d" stroke-width="1.2" opacity=".8"/><path d="M58,70 Q56,130 92,144 M142,70 Q144,130 108,144" stroke="#d7263d" stroke-width="1.6" fill="none"/>`;
+      case 'khandong': return `<path d="M46,74 C44,30 156,30 154,74 C150,62 130,56 100,56 C70,56 50,62 46,74 Z" fill="${c}" stroke="${shade(c, -40)}" stroke-width="1.5"/><path d="M50,66 Q100,48 150,66 M54,58 Q100,40 146,58 M62,48 Q100,32 138,48" stroke="${shade(c, -40)}" stroke-width="1.6" fill="none"/>`;
+      case 'khanvan': return `<path d="M44,74 Q100,40 156,74 Q158,58 150,50 Q100,24 50,50 Q42,58 44,74 Z" fill="#3a1f16"/><path d="M48,64 Q100,38 152,64" stroke="#6b3b28" stroke-width="3" fill="none"/><path d="M52,56 Q100,32 148,56" stroke="#6b3b28" stroke-width="3" fill="none"/>`;
+      case 'hoamai': return `<g transform="translate(136,52)"><g fill="#ffd21f" stroke="#e8a500" stroke-width="1">${[0, 72, 144, 216, 288].map(r => `<ellipse cx="0" cy="-8" rx="6" ry="8" transform="rotate(${r})"/>`).join('')}</g><circle r="4" fill="#e56b00"/><circle cx="-18" cy="8" r="4" fill="#ffd21f"/></g>`;
+      case 'bow': return `<g transform="translate(130,46) rotate(20)"><path d="M0,0 L-16,-10 L-16,10 Z M0,0 L16,-10 L16,10 Z" fill="#d7263d" stroke="#8f0b20" stroke-width="1.5"/><circle r="4" fill="#8f0b20"/></g>`;
+    }
+    return '';
+  }
+  function handAcc(a) {
+    const x = 138, y = 202;
+    switch (a) {
+      case 'lixi': return `<g transform="translate(${x + 2},${y - 18}) rotate(10)"><rect x="-10" y="0" width="22" height="30" rx="3" fill="#d7263d" stroke="#8f0b20"/><path d="M-10,0 L1,10 L12,0" fill="#b7102b"/><circle cx="1" cy="18" r="5" fill="#f5c542"/><text x="1" y="21" font-size="7" text-anchor="middle" fill="#8f0b20" font-weight="bold">福</text></g>`;
+      case 'quat': return `<g transform="translate(${x},${y})"><path d="M0,0 L-18,-34 A38,38 0 0 1 18,-34 Z" fill="#fff3c4" stroke="#d7263d" stroke-width="2"/><path d="M0,0 L-9,-36 M0,0 L0,-38 M0,0 L9,-36" stroke="#d7263d" stroke-width="1"/><circle cx="-4" cy="-26" r="3" fill="#f48fb1"/><circle cx="6" cy="-24" r="2.5" fill="#f48fb1"/></g>`;
+      case 'dao': return `<g transform="translate(${x},${y})"><path d="M0,4 L8,-40 M4,-20 L18,-30 M6,-30 L-6,-44" stroke="#5a3520" stroke-width="3" stroke-linecap="round"/>${[[8, -40], [18, -30], [-6, -44], [2, -14], [14, -22]].map(([a, b]) => `<g transform="translate(${a},${b})" fill="#f48fb1">${[0, 72, 144, 216, 288].map(r => `<circle cx="0" cy="-3.5" r="3" transform="rotate(${r})"/>`).join('')}<circle r="1.8" fill="#c2185b"/></g>`).join('')}</g>`;
+      case 'longden': return `<g transform="translate(${x + 4},${y})"><path d="M0,0 L0,-6" stroke="#5a3520" stroke-width="2"/><path d="M0,-2 L0,8" stroke="#f5c542" stroke-width="2"/><ellipse cx="0" cy="24" rx="15" ry="16" fill="#d7263d" stroke="#8f0b20" stroke-width="1.5"/><rect x="-8" y="6" width="16" height="4" fill="#f5c542"/><rect x="-8" y="38" width="16" height="4" fill="#f5c542"/><path d="M-4,42 v10 M0,42 v12 M4,42 v10" stroke="#f5c542" stroke-width="1.5"/><path d="M0,9 Q-9,24 0,39 M0,9 Q9,24 0,39" stroke="#8f0b20" fill="none"/></g>`;
+    }
+    return '';
+  }
+
+  // Bảng màu tranh Đông Hồ: son đỏ, vàng hoè, chàm, xanh lá, đen than, giấy điệp
+  const DH_OUTFIT = ['#b8352b', '#d9a52a', '#2f4b7c', '#d4767c', '#3f7a4a', '#5e4a7a', '#efe2c4', '#2a2622'];
+  const DH_SKIN = ['#f7e4c6', '#f1d6b0', '#e4c095', '#cf9f70', '#a87850'];
+  function injectDhCss() {
+    if (typeof document === 'undefined' || document.getElementById('av-dh-css')) return;
+    const st = document.createElement('style'); st.id = 'av-dh-css';
+    st.textContent = '.av-dh path,.av-dh ellipse,.av-dh rect,.av-dh circle{stroke:#1b1410;stroke-width:2.2px;stroke-linejoin:round}.av-dh .nl,.av-dh .nl *{stroke:none!important}';
+    document.head.appendChild(st);
+  }
+  function render(cfg, opts) {
+    cfg = Object.assign({}, DEFAULTS[(cfg && cfg.gender) || 'f'], cfg || {});
+    opts = opts || {};
+    const dh = (opts.style || cfg.artStyle) === 'dongho';
+    if (dh) injectDhCss();
+    const female = cfg.gender === 'f';
+    const skin = (dh ? DH_SKIN : SKINS)[cfg.skin] || SKINS[1];
+    const skinD = shade(skin, -28);
+    const hc = dh ? '#1b1410' : (HAIR_COLORS[cfg.hairColor] || HAIR_COLORS[0]);
+    const oc = (dh ? DH_OUTFIT : OUTFIT_COLORS)[cfg.outfitColor] || OUTFIT_COLORS[0];
+    let ex = cfg.eyes === 'wink' ? ['round', 'smile'] : [cfg.eyes, cfg.eyes];
+    if (dh) ex = ex.map(e => e === 'smile' ? 'smile' : 'dh');
+    const brow = female
+      ? `<path d="M70,80 Q80,74 90,79 M110,79 Q120,74 130,80" stroke="${shade(hc, 10)}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
+      : `<path d="M69,80 Q80,73 91,78 M109,78 Q120,73 131,80" stroke="${hc}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    let nose = '';
+    if (cfg.nose === 'line') nose = `<path d="M100,100 Q97,110 101,112" stroke="${skinD}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+    else if (cfg.nose === 'button') nose = `<ellipse cx="100" cy="109" rx="5" ry="3.6" fill="${skinD}" opacity=".7"/><circle cx="98" cy="110" r="1" fill="#6b3b28"/><circle cx="102" cy="110" r="1" fill="#6b3b28"/>`;
+    else nose = `<ellipse cx="100" cy="108" rx="2.6" ry="2" fill="${skinD}"/>`;
+    let mouth = '';
+    switch (cfg.mouth) {
+      case 'grin': mouth = `<path d="M86,118 Q100,136 114,118 Z" fill="#8e2a2a"/><path d="M88,119 Q100,124 112,119 L112,121 Q100,126 88,121 Z" fill="#fff"/><path d="M93,128 Q100,132 107,128" fill="#f28b8b"/>`; break;
+      case 'small': mouth = `<ellipse cx="100" cy="122" rx="4.5" ry="3.5" fill="#e0606a"/>`; break;
+      case 'cat': mouth = `<path d="M90,119 Q95,125 100,119 Q105,125 110,119" stroke="#8e2a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>`; break;
+      case 'open': mouth = `<ellipse cx="100" cy="123" rx="6" ry="7" fill="#8e2a2a"/><ellipse cx="100" cy="126" rx="4" ry="3" fill="#f28b8b"/>`; break;
+      default: mouth = `<path d="M88,119 Q100,130 112,119" stroke="#8e2a2a" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+    }
+    const blushOp = cfg.faceAcc === 'blush' ? .65 : .3;
+    const blush = dh ? `<g class="nl"><circle cx="72" cy="113" r="8" fill="#d9454a" opacity=".75"/><circle cx="128" cy="113" r="8" fill="#d9454a" opacity=".75"/></g>` : `<ellipse cx="72" cy="113" rx="8" ry="5" fill="#ff8a9a" opacity="${blushOp}"/><ellipse cx="128" cy="113" rx="8" ry="5" fill="#ff8a9a" opacity="${blushOp}"/>`;
+    const glasses = cfg.faceAcc === 'glasses' ? `<g stroke="#5a3520" stroke-width="2.4" fill="rgba(255,255,255,.18)"><circle cx="80" cy="96" r="12"/><circle cx="120" cy="96" r="12"/><path d="M92,95 Q100,90 108,95" fill="none"/></g>` : '';
+    const hideFrontHair = cfg.headAcc === 'khandong' || cfg.headAcc === 'khanvan';
+
+    const inner =
+      `<g class="av-all">` +
+      `<ellipse class="nl" cx="100" cy="252" rx="46" ry="7" fill="rgba(0,0,0,.15)"/>` +
+      `<g class="av-hairback">${hairBack(cfg.hair, hc)}</g>` +
+      `<g class="av-body">${outfit(cfg.outfit, oc)}<circle cx="62" cy="202" r="7" fill="${skin}"/><circle cx="138" cy="202" r="7" fill="${skin}"/></g>` +
+      `<rect x="90" y="134" width="20" height="14" fill="${skinD}"/>` +
+      `<g class="av-head"><circle cx="50" cy="98" r="9" fill="${skin}"/><circle cx="150" cy="98" r="9" fill="${skin}"/>` +
+      `<path d="${FACES[cfg.face] || FACES.round}" fill="${skin}"/>` +
+      `<g class="av-eyes">${eye(ex[0], 80, 96, female, -1)}${eye(ex[1], 120, 96, female, 1)}</g>${brow}${nose}${blush}<g class="av-mouth">${mouth}</g>${glasses}` +
+      `${hideFrontHair ? '' : hairFront(cfg.hair, hc)}${headAcc(cfg.headAcc, oc)}</g>` +
+      `<g class="av-hand">${handAcc(cfg.handAcc)}</g>` +
+      `</g>`;
+    const vb = opts.head ? '36 0 128 150' : '0 0 200 262';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" class="avatar-svg ${dh ? 'av-dh' : ''} ${opts.cls || ''}">${inner}</svg>`;
+  }
+
+  function randomize(gender) {
+    const pick = a => a[Math.floor(Math.random() * a.length)][0];
+    const g = gender || pick(OPTIONS.gender);
+    return { gender: g, skin: Math.floor(Math.random() * SKINS.length), face: pick(OPTIONS.face), hair: pick(OPTIONS.hair),
+      hairColor: Math.floor(Math.random() * 5), eyes: pick(OPTIONS.eyes), nose: pick(OPTIONS.nose), mouth: pick(OPTIONS.mouth),
+      outfit: pick(OPTIONS.outfit), outfitColor: Math.floor(Math.random() * OUTFIT_COLORS.length), headAcc: pick(OPTIONS.headAcc),
+      faceAcc: pick(OPTIONS.faceAcc), handAcc: pick(OPTIONS.handAcc) };
+  }
+
+  global.Avatar = { render, DH_OUTFIT, DH_SKIN, randomize, OPTIONS, DEFAULTS, SKINS, HAIR_COLORS, OUTFIT_COLORS };
+})(typeof window !== 'undefined' ? window : globalThis);

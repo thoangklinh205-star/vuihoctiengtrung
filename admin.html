@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quản trị · Vườn Hán Ngữ</title>
+<link rel="stylesheet" href="/css/portal.css">
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">⚙️ <span class="zh">管理</span> <span class="vi">Quản trị giáo viên</span></div>
+  <div class="sp"></div>
+  <a class="btn" href="/">🏮 Về cổng trò chơi</a>
+  <button class="small" id="outBtn">Đăng xuất</button>
+</div>
+<div class="wrap">
+  <div class="tabs" id="tabs">
+    <button data-t="users" class="on">👩‍🎓 Học viên</button>
+    <button data-t="assign">🎯 Giao trò chơi</button>
+    <button data-t="progress">📈 Tiến độ</button>
+    <button data-t="rank">🏆 Xếp hạng</button>
+    <button data-t="games">🎮 Trò chơi</button>
+    <button data-t="backup">💾 Sao lưu</button>
+  </div>
+  <div id="body"></div>
+</div>
+<script src="/shared/avatar.js"></script>
+<script src="/js/common.js"></script>
+<script>
+const DIFF = { free: 'Học viên tự chọn', easy: 'Dễ', normal: 'Vừa', hard: 'Khó' };
+const diffOpts = (sel, withDefault) => (withDefault ? `<option value="__default" ${!sel ? 'selected' : ''}>Theo cài đặt chung</option>` : '') +
+  Object.entries(DIFF).map(([k, v]) => `<option value="${k}" ${sel === k ? 'selected' : ''}>${v}</option>`).join('');
+let USERS = [], GAMES = [];
+const body = document.getElementById('body');
+
+async function boot() {
+  try { ME = (await api('/api/me')).user; } catch { location.href = '/'; return; }
+  if (ME.role !== 'admin') { location.href = '/'; return; }
+  document.getElementById('outBtn').onclick = async () => { await api('/api/logout', { method: 'POST' }); location.href = '/'; };
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
+  show('users');
+}
+async function loadAll() {
+  [USERS, GAMES] = await Promise.all([api('/api/admin/users').then(r => r.users), api('/api/admin/games').then(r => r.games)]);
+}
+const classes = () => [...new Set(USERS.filter(u => u.className).map(u => u.className))].sort();
+const classOpts = (sel, all) => (all ? `<option value="">${all}</option>` : '') + classes().map(c => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
+const fmtDate = t => t ? new Date(t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+
+async function show(t) {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  await loadAll();
+  ({ users: tabUsers, assign: tabAssign, progress: tabProgress, rank: tabRank, games: tabGames, backup: tabBackup })[t]();
+}
+
+// ---------- Học viên ----------
+function tabUsers() {
+  body.innerHTML = `<div class="card">
+    <div class="toolbar"><button id="add">➕ Thêm học viên</button><button class="gold" id="bulk">📋 Thêm hàng loạt</button>
+    <input id="q" placeholder="🔍 Tìm tên..." style="width:200px"><select id="cf">${classOpts('', 'Tất cả lớp')}</select>
+    <span class="muted" id="cnt"></span></div><div class="scroll" id="tbl"></div></div>`;
+  const render = () => {
+    const q = document.getElementById('q').value.toLowerCase(), cf = document.getElementById('cf').value;
+    const list = USERS.filter(u => (!cf || u.className === cf) && (!q || (u.displayName + ' ' + u.username).toLowerCase().includes(q)));
+    document.getElementById('cnt').textContent = `${list.filter(u => u.role === 'student').length} học viên`;
+    document.getElementById('tbl').innerHTML = `<table><thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Lớp</th><th>Vai trò</th><th>Trò chơi được giao</th><th>Lần cuối vào</th><th></th></tr></thead><tbody>
+    ${list.map(u => `<tr style="${u.disabled ? 'opacity:.5' : ''}"><td><b>${esc(u.displayName)}</b>${u.disabled ? ' <span class="pill">đã khoá</span>' : ''}</td><td><code>${esc(u.username)}</code></td><td>${esc(u.className)}</td>
+      <td>${u.role === 'admin' ? '👑 Giáo viên' : 'Học viên'}</td>
+      <td>${u.role === 'admin' ? 'Tất cả' : GAMES.map(g => { const a = u.access[g.id]; const ok = a ? a.allowed : (g.enabled && g.openToAll); const d = a ? a.difficulty : g.defaultDifficulty;
+        const pr = u.progress[g.id]; return ok ? `<span class="pill ${d}" title="${esc(g.title)}">${esc(g.short || g.title)} · ${DIFF[d] || d}${pr ? ` · ${pr.completed}/${g.levels}` : ''}</span>` : ''; }).join(' ') || '<span class="muted">Chưa có</span>'}</td>
+      <td class="muted">${fmtDate(u.lastLogin)}</td>
+      <td style="white-space:nowrap"><button class="small ghost" data-e="${u.id}">Sửa</button> <button class="small gold" data-p="${u.id}">Đặt lại MK</button></td></tr>`).join('')}</tbody></table>`;
+    document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => editUser(b.dataset.e));
+    document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => resetPw(b.dataset.p));
+  };
+  document.getElementById('q').oninput = render; document.getElementById('cf').onchange = render; render();
+  document.getElementById('add').onclick = addUser; document.getElementById('bulk').onclick = bulkAdd;
+}
+
+function addUser() {
+  const m = modal(`<h3>Thêm học viên</h3><form id="af">
+    <label>Họ tên</label><input name="displayName" required placeholder="Nguyễn Văn An">
+    <label>Tên đăng nhập (chữ thường không dấu, số, . _ -)</label><input name="username" required placeholder="an.nguyen" autocapitalize="none">
+    <label>Lớp (tuỳ chọn)</label><input name="className" list="cls" placeholder="HSK1-K12"><datalist id="cls">${classOpts()}</datalist>
+    <label>Mật khẩu (để trống để tự tạo)</label><input name="password">
+    <label>Vai trò</label><select name="role"><option value="student">Học viên</option><option value="admin">Giáo viên (quản trị)</option></select>
+    <p class="err" id="ae"></p><div class="row"><button>Tạo</button><button type="button" class="gray" data-close>Huỷ</button></div></form>`);
+  form('#af', async d => {
+    const r = await api('/api/admin/users', { method: 'POST', body: d });
+    if (r.errors.length) throw new Error(r.errors.join('; '));
+    m.close(); showCreated(r.created);
+  }, '#ae');
+}
+
+function slug(s) {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().trim()
+    .split(/\s+/).filter(Boolean).reduce((a, w, i, arr) => i === arr.length - 1 ? w + (a ? '.' + a : '') : a + w[0], '').replace(/[^a-z0-9.]/g, '');
+}
+function bulkAdd() {
+  const m = modal(`<h3>Thêm hàng loạt</h3>
+    <p class="muted">Mỗi dòng một học viên theo dạng: <b>Họ tên; tên đăng nhập; lớp; mật khẩu</b>. Có thể bỏ trống tên đăng nhập và mật khẩu, hệ thống sẽ tự tạo. Có thể dán trực tiếp từ Excel (cột cách nhau bằng Tab).</p>
+    <label>Lớp mặc định cho các dòng không ghi lớp</label><input id="dcls" list="cls2" placeholder="HSK1-K12"><datalist id="cls2">${classOpts()}</datalist>
+    <label>Danh sách</label><textarea id="lines" rows="10" placeholder="Nguyễn Văn An&#10;Trần Thị Bình; binh.tran; HSK1-K12&#10;Lê Hoàng Cường;;;matkhau123"></textarea>
+    <p class="err" id="be"></p><div class="row"><button id="go">Tạo tài khoản</button><button type="button" class="gray" data-close>Huỷ</button></div>`);
+  m.el.querySelector('#go').onclick = async () => {
+    const dcls = m.el.querySelector('#dcls').value.trim();
+    const used = new Set(USERS.map(u => u.username));
+    const users = m.el.querySelector('#lines').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+      const [name, un, cls, pw] = l.split(/\t|;/).map(x => (x || '').trim());
+      let username = un || slug(name) || 'hv';
+      if (!un) { let base = username, i = 1; while (used.has(username) || username.length < 3) username = base + (++i > 1 ? i : ''); }
+      used.add(username);
+      return { displayName: name, username, className: cls || dcls, password: pw };
+    });
+    if (!users.length) return;
+    try { const r = await api('/api/admin/users', { method: 'POST', body: { users } }); m.close(); showCreated(r.created, r.errors); }
+    catch (e) { m.el.querySelector('#be').textContent = e.message; }
+  };
+}
+function showCreated(list, errors) {
+  const csv = '\ufeffHọ tên,Tên đăng nhập,Lớp,Mật khẩu\r\n' + list.map(c => [c.displayName, c.username, c.className, c.password].map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  modal(`<h3>✅ Đã tạo ${list.length} tài khoản</h3>
+    <p class="muted">Hãy lưu lại mật khẩu ngay: sau khi đóng hộp này sẽ không xem lại được (chỉ có thể đặt lại).</p>
+    ${errors && errors.length ? `<p class="err">${errors.map(esc).join('<br>')}</p>` : ''}
+    <div class="scroll"><table><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Lớp</th><th>Mật khẩu</th></tr>${list.map(c => `<tr><td>${esc(c.displayName)}</td><td><code>${esc(c.username)}</code></td><td>${esc(c.className)}</td><td><code class="pw">${esc(c.password)}</code></td></tr>`).join('')}</table></div>
+    <div class="row" style="margin-top:12px"><a class="btn" href="${url}" download="tai-khoan-hoc-vien.csv">⬇️ Tải danh sách (Excel/CSV)</a><button class="gray" data-close>Đóng</button></div>`);
+  show('users');
+}
+async function resetPw(id) {
+  const u = USERS.find(x => x.id === id);
+  if (!confirm(`Đặt lại mật khẩu cho ${u.displayName}?`)) return;
+  const r = await api(`/api/admin/users/${id}/reset-password`, { method: 'POST', body: {} });
+  modal(`<h3>Mật khẩu mới</h3><p>${esc(u.displayName)} (<code>${esc(u.username)}</code>): <code class="pw" style="font-size:20px">${esc(r.password)}</code></p><button data-close>Đóng</button>`);
+}
+function editUser(id) {
+  const u = USERS.find(x => x.id === id);
+  const m = modal(`<h3>Sửa: ${esc(u.displayName)}</h3>
+    <label>Họ tên</label><input id="dn" value="${esc(u.displayName)}">
+    <label>Lớp</label><input id="cl" value="${esc(u.className)}" list="cls3"><datalist id="cls3">${classOpts()}</datalist>
+    ${u.role === 'student' ? `<h4 style="margin:16px 0 6px">Trò chơi được giao</h4>
+    <table><tr><th>Trò chơi</th><th>Được chơi</th><th>Độ khó</th><th>Tiến độ</th></tr>${GAMES.map(g => { const a = u.access[g.id]; const pr = u.progress[g.id];
+      return `<tr data-g="${g.id}"><td>${esc(g.title)}</td><td><select class="al"><option value="__default" ${!a ? 'selected' : ''}>Theo cài đặt chung (${g.enabled && g.openToAll ? 'có' : 'không'})</option><option value="1" ${a && a.allowed ? 'selected' : ''}>Có</option><option value="0" ${a && !a.allowed ? 'selected' : ''}>Không</option></select></td>
+      <td><select class="df">${diffOpts(a ? a.difficulty : '', true)}</select></td><td>${pr ? `${pr.completed}/${g.levels} ải · ${pr.totalScore}đ <button class="small gray" data-rp="${g.id}">Xoá tiến độ</button>` : '—'}</td></tr>`; }).join('')}</table>` : ''}
+    <p class="err" id="ee"></p>
+    <div class="row" style="margin-top:14px"><button id="sv">Lưu</button>
+    ${u.id !== ME.id ? `<button class="gold" id="lk">${u.disabled ? 'Mở khoá' : 'Khoá tài khoản'}</button><button class="ghost" id="del">Xoá tài khoản</button>` : ''}
+    <button class="gray" data-close>Đóng</button></div>`);
+  const q = s => m.el.querySelector(s);
+  q('#sv').onclick = async () => {
+    const access = {};
+    m.el.querySelectorAll('tr[data-g]').forEach(tr => {
+      const al = tr.querySelector('.al').value, df = tr.querySelector('.df').value;
+      access[tr.dataset.g] = al === '__default' && df === '__default' ? null : { allowed: al === '__default' ? true : al === '1', difficulty: df === '__default' ? (GAMES.find(g => g.id === tr.dataset.g).defaultDifficulty) : df };
+    });
+    try { await api(`/api/admin/users/${id}`, { method: 'PATCH', body: { displayName: q('#dn').value, className: q('#cl').value, access } }); m.close(); toast('Đã lưu'); show('users'); }
+    catch (e) { q('#ee').textContent = e.message; }
+  };
+  if (q('#lk')) q('#lk').onclick = async () => { await api(`/api/admin/users/${id}`, { method: 'PATCH', body: { disabled: !u.disabled } }); m.close(); show('users'); };
+  if (q('#del')) q('#del').onclick = async () => { if (!confirm(`Xoá vĩnh viễn ${u.displayName} và toàn bộ điểm?`)) return; await api(`/api/admin/users/${id}`, { method: 'DELETE' }); m.close(); show('users'); };
+  m.el.querySelectorAll('[data-rp]').forEach(b => b.onclick = async () => { if (!confirm('Xoá tiến độ trò chơi này của học viên?')) return; await api(`/api/admin/users/${id}/reset-progress`, { method: 'POST', body: { game: b.dataset.rp } }); m.close(); show('users'); });
+}
+
+// ---------- Giao trò chơi ----------
+function tabAssign() {
+  body.innerHTML = `<div class="card" style="max-width:620px"><h3>Giao trò chơi cho cả lớp</h3>
+    <p class="muted">Áp dụng cho mọi học viên của lớp đã chọn. Muốn chỉnh riêng từng người, vào tab Học viên → Sửa.</p>
+    <label>Lớp</label><select id="c">${classOpts('', 'Tất cả học viên')}</select>
+    <label>Trò chơi</label><select id="g">${GAMES.map(g => `<option value="${g.id}">${esc(g.title)}</option>`).join('')}</select>
+    <label>Được chơi?</label><select id="a"><option value="1">Có, mở cho chơi</option><option value="0">Không, khoá lại</option></select>
+    <label>Độ khó</label><select id="d">${diffOpts('free')}</select>
+    <p class="muted" style="font-size:13px">Dễ: 5 mạng, luôn hiện pinyin, không giới hạn thời gian · Vừa: 3 mạng, bấm mới hiện pinyin · Khó: 2 mạng, ẩn pinyin, mỗi câu 30 giây, điểm ×2.</p>
+    <p class="ok" id="r"></p><button id="go">Áp dụng</button></div>`;
+  document.getElementById('go').onclick = async () => {
+    const r = await api('/api/admin/bulk-access', { method: 'POST', body: { className: document.getElementById('c').value, game: document.getElementById('g').value,
+      allowed: document.getElementById('a').value === '1', difficulty: document.getElementById('d').value } });
+    document.getElementById('r').textContent = `Đã cập nhật ${r.updated} học viên.`;
+  };
+}
+
+// ---------- Tiến độ ----------
+function tabProgress() {
+  body.innerHTML = `<div class="card"><div class="toolbar"><select id="g">${GAMES.map(g => `<option value="${g.id}">${esc(g.title)}</option>`).join('')}</select>
+    <select id="c">${classOpts('', 'Tất cả lớp')}</select><a class="btn" id="csv">⬇️ Xuất Excel (CSV)</a></div>
+    <p class="muted" style="font-size:13px">Ô vàng = đã qua ải (đậm hơn = nhiều sao hơn) · Ô hồng = đã thử nhưng chưa qua · Ô xám = chưa chơi. Di chuột vào ô để xem điểm.</p><div id="tbl"></div></div>`;
+  const load = async () => {
+    const gid = document.getElementById('g').value, cf = document.getElementById('c').value;
+    document.getElementById('csv').href = '/api/admin/export.csv?game=' + gid;
+    const r = await api('/api/admin/progress?game=' + gid);
+    const rows = r.rows.filter(x => !cf || x.className === cf);
+    document.getElementById('tbl').innerHTML = `<div class="scroll"><table><thead><tr><th></th><th>Học viên</th><th>Lớp</th><th>Độ khó</th><th>Các ải</th><th>Điểm</th><th>⭐</th></tr></thead><tbody>
+    ${rows.map(x => `<tr><td>${avatarMini(x.avatar)}</td><td><b>${esc(x.displayName)}</b><br><span class="muted">${esc(x.username)}</span></td><td>${esc(x.className)}</td>
+      <td>${x.difficulty ? `<span class="pill ${x.difficulty}">${DIFF[x.difficulty]}</span>` : '<span class="muted">không được giao</span>'}</td>
+      <td style="min-width:300px">${Array.from({ length: r.game.levels }, (_, i) => { const L = x.levels[i + 1]; const cls = L ? (L.passed ? 'p' + L.stars : 'tried') : '';
+        const tip = L ? `Ải ${i + 1}: ${L.passed ? L.best + ' điểm, ' + L.stars + ' sao' : 'chưa qua'} · ${L.attempts} lần chơi` : `Ải ${i + 1}: chưa chơi`;
+        return `<span class="lvl-dot ${cls}" title="${tip}">${i + 1}</span>`; }).join('')}</td>
+      <td><b>${x.summary ? x.summary.totalScore : 0}</b></td><td>${x.summary ? x.summary.stars : 0}</td></tr>`).join('')}</tbody></table></div>`;
+  };
+  document.getElementById('g').onchange = load; document.getElementById('c').onchange = load; load();
+}
+
+// ---------- Xếp hạng ----------
+function tabRank() {
+  body.innerHTML = `<div class="card"><div class="toolbar"><select id="g"><option value="">Tất cả trò chơi</option>${GAMES.map(g => `<option value="${g.id}">${esc(g.title)}</option>`).join('')}</select>
+    <select id="c">${classOpts('', 'Tất cả lớp')}</select></div><div id="lb"></div></div>`;
+  const load = async () => { const r = await api(`/api/leaderboard?game=${document.getElementById('g').value}&class=${encodeURIComponent(document.getElementById('c').value)}`); document.getElementById('lb').innerHTML = lbTable(r.rows, r.me); };
+  document.getElementById('g').onchange = load; document.getElementById('c').onchange = load; load();
+}
+
+// ---------- Trò chơi ----------
+function tabGames() {
+  body.innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${GAMES.map(g => `<div class="card">
+    <h3>${(g.cover && g.cover.emoji) || '🎮'} ${esc(g.title)}</h3><p class="muted">${esc(g.description || '')}</p>
+    <p>${g.levels} ải · thư mục <code>games/${esc(g.id)}</code></p>
+    <label><input type="checkbox" data-k="enabled" data-g="${g.id}" ${g.enabled ? 'checked' : ''} style="width:auto"> Bật trò chơi</label>
+    <label><input type="checkbox" data-k="openToAll" data-g="${g.id}" ${g.openToAll ? 'checked' : ''} style="width:auto"> Mở cho mọi học viên (trừ người bị khoá riêng)</label>
+    <label>Độ khó mặc định</label><select data-k="defaultDifficulty" data-g="${g.id}">${diffOpts(g.defaultDifficulty)}</select>
+    <div class="row" style="margin-top:12px"><a class="btn" href="/games/${g.id}/">▶ Chơi thử</a></div></div>`).join('')}
+    <div class="card"><h3>➕ Thêm trò chơi mới</h3><p class="muted">Chép thư mục trò chơi mới vào <code>games/</code> (cần có <code>manifest.json</code>) rồi tải lại trang này. Trò chơi sẽ tự xuất hiện. Xem hướng dẫn trong README.</p></div></div>`;
+  body.querySelectorAll('[data-k]').forEach(el => el.onchange = async () => {
+    const v = el.type === 'checkbox' ? el.checked : el.value;
+    await api('/api/admin/games/' + el.dataset.g, { method: 'PATCH', body: { [el.dataset.k]: v } }); toast('Đã lưu');
+  });
+}
+
+// ---------- Sao lưu ----------
+function tabBackup() {
+  body.innerHTML = `<div class="card" style="max-width:700px"><h3>💾 Sao lưu & chuyển máy chủ</h3>
+    <p>File sao lưu chứa toàn bộ tài khoản (mật khẩu đã mã hoá), quyền chơi, điểm và tiến độ. Dùng để:</p>
+    <ul><li>Phòng mất dữ liệu (đặc biệt khi dùng Render miễn phí: nên sao lưu sau mỗi buổi học).</li><li>Chuyển sang máy chủ khác (máy tính của bạn → Render → Railway…).</li></ul>
+    <a class="btn" href="/api/admin/backup">⬇️ Tải file sao lưu</a>
+    <h3 style="margin-top:28px">Khôi phục từ file sao lưu</h3>
+    <p class="err" style="font-weight:400">Chú ý: dữ liệu hiện tại trên máy chủ này sẽ bị thay bằng dữ liệu trong file.</p>
+    <input type="file" id="f" accept=".json,application/json"><p id="r"></p><button id="go" class="gold">Khôi phục</button></div>`;
+  document.getElementById('go').onclick = async () => {
+    const file = document.getElementById('f').files[0]; if (!file) return;
+    if (!confirm('Thay toàn bộ dữ liệu hiện tại bằng file sao lưu?')) return;
+    try { const data = JSON.parse(await file.text()); const r = await api('/api/admin/restore', { method: 'POST', body: { data } });
+      document.getElementById('r').innerHTML = `<span class="ok">Đã khôi phục ${r.users} tài khoản. Nếu bị đăng xuất, hãy đăng nhập bằng tài khoản giáo viên trong file sao lưu.</span>`; }
+    catch (e) { document.getElementById('r').innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+  };
+}
+boot();
+</script>
+</body>
+</html>
