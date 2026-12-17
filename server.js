@@ -19,7 +19,7 @@ const DIFFICULTIES = ['easy', 'normal', 'hard'];
 // Mặc định: file data/db.json. Nếu có biến môi trường DATABASE_URL (PostgreSQL, ví dụ Neon/Supabase miễn phí)
 // thì lưu vào bảng portal_store để không mất dữ liệu trên máy chủ miễn phí (Render…).
 fs.mkdirSync(DATA_DIR, { recursive: true });
-let db = { users: [], sessions: {}, games: {}, progress: {}, results: [] };
+let db = { users: [], sessions: {}, games: {}, progress: {}, results: [], classes: [] };
 let pgPool = null;
 async function loadDb() {
   if (process.env.DATABASE_URL) {
@@ -77,6 +77,22 @@ function loadGames() {
 }
 let GAMES = [];
 function gameById(id) { return GAMES.find(g => g.id === id); }
+
+// ---------- Lớp học ----------
+function syncClasses() {
+  db.classes = db.classes || [];
+  for (const u of db.users) {
+    const c = (u.className || '').trim();
+    if (c && !db.classes.some(x => x.name === c)) db.classes.push({ name: c, note: '', createdAt: Date.now() });
+  }
+}
+function ensureClass(name) {
+  name = String(name || '').trim().slice(0, 40);
+  if (!name) return '';
+  db.classes = db.classes || [];
+  if (!db.classes.some(x => x.name === name)) db.classes.push({ name, note: '', createdAt: Date.now() });
+  return name;
+}
 
 // ---------- Tiện ích ----------
 function hashPassword(pw, salt) {
@@ -344,7 +360,7 @@ async function handleApi(req, res, url) {
         const pw = it.password && String(it.password).length >= 4 ? String(it.password) : randomPassword();
         const { salt, hash } = hashPassword(pw);
         const u = { id: newId(), username, displayName: String(it.displayName || username).slice(0, 60), role: it.role === 'admin' ? 'admin' : 'student',
-          className: String(it.className || '').slice(0, 40), salt, hash, createdAt: Date.now(), access: {} };
+          className: ensureClass(it.className), salt, hash, createdAt: Date.now(), access: {} };
         db.users.push(u); created.push({ username, displayName: u.displayName, className: u.className, password: pw });
       }
       save();
@@ -354,7 +370,7 @@ async function handleApi(req, res, url) {
       const u = db.users.find(x => x.id === mm[1]); if (!u) return send(res, 404, { error: 'Không thấy' });
       if (m === 'PATCH') {
         if (body.displayName !== undefined) u.displayName = String(body.displayName).slice(0, 60);
-        if (body.className !== undefined) u.className = String(body.className).slice(0, 40);
+        if (body.className !== undefined) u.className = ensureClass(body.className);
         if (body.disabled !== undefined && u.id !== user.id) u.disabled = !!body.disabled;
         if (body.access && typeof body.access === 'object') {
           u.access = u.access || {};
@@ -385,6 +401,64 @@ async function handleApi(req, res, url) {
       const u = db.users.find(x => x.id === mm[1]); if (!u) return send(res, 404, { error: 'Không thấy' });
       if (body.game) { if (db.progress[u.id]) delete db.progress[u.id][body.game]; } else delete db.progress[u.id];
       save(); return send(res, 200, { ok: true });
+    }
+    if (p === '/api/admin/classes' && m === 'GET') {
+      syncClasses();
+      const out = db.classes.map(c => {
+        const members = db.users.filter(u => u.role === 'student' && (u.className || '') === c.name);
+        const games = {};
+        for (const g of GAMES) {
+          const allowed = members.filter(u => accessFor(u, g.id));
+          if (!allowed.length) continue;
+          const diffs = [...new Set(allowed.map(u => accessFor(u, g.id)))];
+          let done = 0, score = 0;
+          for (const u of allowed) { const pr = (db.progress[u.id] || {})[g.id]; if (pr) { const s2 = summarize(pr); done += s2.completed; score += s2.totalScore; } }
+          games[g.id] = { allowed: allowed.length, difficulties: diffs, avgCompleted: +(done / allowed.length).toFixed(1), avgScore: Math.round(score / allowed.length) };
+        }
+        return Object.assign({}, c, { count: members.length, games });
+      });
+      return send(res, 200, { classes: out, unassigned: db.users.filter(u => u.role === 'student' && !u.className).length });
+    }
+    if (p === '/api/admin/classes' && m === 'POST') {
+      const name = String(body.name || '').trim().slice(0, 40);
+      if (!name) return send(res, 400, { error: 'Nhập tên lớp' });
+      db.classes = db.classes || [];
+      if (db.classes.some(c => c.name === name)) return send(res, 400, { error: 'Lớp này đã có' });
+      db.classes.push({ name, note: String(body.note || '').slice(0, 200), createdAt: Date.now() });
+      save(); return send(res, 200, { ok: true });
+    }
+    if ((mm = p.match(/^\/api\/admin\/classes\/([^/]+)$/))) {
+      const name = decodeURIComponent(mm[1]);
+      const c = (db.classes || []).find(x => x.name === name);
+      if (!c) return send(res, 404, { error: 'Không thấy lớp' });
+      if (m === 'PATCH') {
+        if (body.note !== undefined) c.note = String(body.note).slice(0, 200);
+        if (body.newName !== undefined) {
+          const nn = String(body.newName).trim().slice(0, 40);
+          if (!nn) return send(res, 400, { error: 'Tên lớp không được trống' });
+          if (nn !== name && db.classes.some(x => x.name === nn)) return send(res, 400, { error: 'Đã có lớp tên này' });
+          for (const u of db.users) if (u.className === name) u.className = nn;
+          c.name = nn;
+        }
+        save(); return send(res, 200, { ok: true });
+      }
+      if (m === 'DELETE') {
+        for (const u of db.users) if (u.className === name) u.className = '';
+        db.classes = db.classes.filter(x => x.name !== name);
+        save(); return send(res, 200, { ok: true });
+      }
+    }
+    if ((mm = p.match(/^\/api\/admin\/classes\/([^/]+)\/members$/)) && m === 'POST') {
+      const name = decodeURIComponent(mm[1]);
+      if (!(db.classes || []).some(x => x.name === name)) return send(res, 404, { error: 'Không thấy lớp' });
+      const add = new Set(body.add || []), remove = new Set(body.remove || []);
+      let n = 0;
+      for (const u of db.users) {
+        if (u.role !== 'student') continue;
+        if (add.has(u.id)) { u.className = name; n++; }
+        else if (remove.has(u.id) && u.className === name) { u.className = ''; n++; }
+      }
+      save(); return send(res, 200, { updated: n });
     }
     if (p === '/api/admin/bulk-access' && m === 'POST') {
       // {className, game, allowed, difficulty}
@@ -436,7 +510,7 @@ async function handleApi(req, res, url) {
       if (!d || d.format !== 'hanyu-portal-1' || !Array.isArray(d.users) || !d.users.some(u => u.role === 'admin'))
         return send(res, 400, { error: 'File sao lưu không hợp lệ' });
       if (!pgPool && fs.existsSync(DB_FILE)) { await flush(); fs.copyFileSync(DB_FILE, DB_FILE + '.before-restore-' + Date.now()); }
-      db = { users: d.users, sessions: {}, games: d.games || {}, progress: d.progress || {}, results: d.results || [] };
+      db = { users: d.users, sessions: {}, games: d.games || {}, progress: d.progress || {}, results: d.results || [], classes: d.classes || [] }; syncClasses();
       // giữ phiên đăng nhập hiện tại nếu tài khoản vẫn tồn tại
       const tok = parseCookies(req).sid; if (tok && db.users.some(u => u.id === user.id)) db.sessions[tok] = { uid: user.id, exp: Date.now() + SESSION_DAYS * 864e5 };
       GAMES = loadGames(); dirty = true; await flush();
@@ -485,7 +559,7 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) send(res, 500, { error: 'Lỗi máy chủ' });
   }
 });
-loadDb().then(() => { GAMES = loadGames(); server.listen(PORT, () => {
+loadDb().then(() => { syncClasses(); GAMES = loadGames(); server.listen(PORT, () => {
   console.log(`Cổng trò chơi đang chạy: http://localhost:${PORT}`);
   if (!db.users.some(u => u.role === 'admin')) console.log('Chưa có tài khoản giáo viên. Mở trang web để tạo tài khoản quản trị lần đầu.');
 });
