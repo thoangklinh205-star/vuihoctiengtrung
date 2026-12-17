@@ -194,3 +194,60 @@ body.dongho .target{background:rgba(246,234,208,.92)}
 body.dongho .bubble{background:#f6ead0}
 #bubbles,#props{pointer-events:none}
 body.dongho .stage>svg.scene text{stroke:none!important}
+
+/* ===== v2: giao diện gọn + thú cưng + tranh ===== */
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pill2{background:#fff6dc;border:2px solid var(--line);border-radius:99px;padding:3px 10px;font-weight:700;font-size:14px;color:var(--ink);font-family:inherit}
+.map-head .av{position:relative}
+.pet-mini{position:absolute;right:-8px;bottom:0;font-size:30px;animation:bob 1.6s infinite}
+.bigplay{display:block;width:100%;margin:12px 0 0;font-size:20px;padding:14px}
+.road{display:grid;grid-template-columns:repeat(5,1fr);gap:26px 10px;margin:28px 0 20px;padding:20px 10px;background:repeating-linear-gradient(90deg,transparent 0 14px,rgba(200,140,60,.18) 14px 22px) center 52%/100% 8px no-repeat}
+.node.down{transform:translateY(18px)}
+.node .disk{position:relative}
+.node .disk .num{position:absolute;right:-4px;bottom:-4px;background:var(--gold);color:var(--red-d);border-radius:50%;width:26px;height:26px;font-size:14px;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.node .st .off{filter:grayscale(1);opacity:.3}
+.node .nm{font-size:13px;max-width:120px;line-height:1.2}
+@media (max-width:640px){.road{grid-template-columns:repeat(2,1fr)}.node.down{transform:none}}
+/* creator */
+.gtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+.gtabs button{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 3px 0 var(--line);padding:8px 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.gtabs button .gi{font-size:24px}
+.gtabs button small{font-weight:500;opacity:.75}
+.gtabs button.on{background:var(--red);color:#fff;border-color:var(--red);box-shadow:0 3px 0 var(--red-d)}
+.sec{margin-bottom:14px}
+.sec-h{font-weight:800;font-size:15px;margin:0 0 6px;color:var(--red-d)}
+.sec-h .zh{font-weight:500;color:#8a5a2b;font-size:13px}
+.choices.two{grid-template-columns:1fr 1fr}
+.choices .swrow{display:flex;flex-wrap:wrap;gap:8px}
+.petbig{font-size:44px;line-height:84px;height:84px}
+.preview .big{position:relative}
+.pv-pet{position:absolute;right:-6%;bottom:2%;font-size:clamp(40px,9vw,64px);animation:bob 1.4s infinite}
+.cr-panel{max-height:76vh;overflow:auto}
+@media (max-width:760px){.gtabs button small{display:none}.cr-panel{max-height:none}}
+/* thú cưng trên sân khấu */
+.pet{position:absolute;bottom:3%;font-size:clamp(28px,5vw,52px);transform:translateX(-50%);transition:left 1s ease-in-out .15s;z-index:3;filter:drop-shadow(0 3px 2px rgba(0,0,0,.2))}
+.pet.hop{animation:bob .3s 4}
+.pet:empty{display:none}
+/* chớp mắt */
+.av-eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+/* tranh bài giảng */
+.qimg{display:block;max-width:100%;max-height:26vh;margin:6px auto;border-radius:14px;border:3px solid var(--gold);box-shadow:0 4px 0 var(--line);object-fit:contain;background:#fff}
+.qimg.small{max-height:22vh}
+.vcard img{width:100%;height:86px;object-fit:cover;border-radius:10px;margin-bottom:4px}
+/* hội thoại kể chuyện */
+.story-top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.line.big .zh{font-size:28px}
+.line.big .face{width:64px;height:64px}
+#line{min-height:120px}
+.story-nav{display:flex;gap:8px;align-items:center;justify-content:center;margin:10px 0}
+.story-nav .icon{width:48px;padding:10px 0}
+.dots{display:flex;gap:5px;flex:1;justify-content:center;flex-wrap:wrap;max-width:260px}
+.dots span{width:10px;height:10px;border-radius:50%;background:#e6d3b3}
+.dots span.done{background:var(--gold)}.dots span.on{background:var(--red);transform:scale(1.3)}
+.story-opts{align-items:center;gap:12px;font-size:14px}
+button.small{padding:6px 10px;font-size:13px}
+.npc.talk{animation:bob .5s 2}
+.pulse{animation:pulse 1s infinite}
+body.dongho .pill2,body.dongho .gtabs button{border-color:#1b1410}
+.node.locked .disk{filter:grayscale(.85);opacity:.6}

@@ -29,6 +29,13 @@ window.EXTRA = {
   '叶子': ['yèzi', 'lá'], '豆': ['dòu', 'đậu']
 };
 
+// Tranh minh hoạ lấy từ bài giảng (thư mục img/)
+window.IMG = {
+  '火车': 'train', '开': 'drive', '写': 'write', '听见': 'listen', '听': 'listen', '不要': 'shh', '说话': 'shh', '它们': 'pets',
+  '晚': 'wanan', '有些': 'fruitshop', '有的': 'classroom', '汉字': 'write', '家人': 'family', '西安': 'xian', '北京': 'beijing',
+  '大兴机场': 'daxing', '爱': 'love', '好玩儿': 'fun', '飞机': 'plane', '机场': 'plane', '接': 'catch', '早': 'morning'
+};
+
 const T = (zh, py, vi) => ({ zh, py, vi });
 
 window.LEVELS = [
@@ -58,9 +65,9 @@ window.LEVELS = [
       { t: 'scene', steps: [T('上火车！', 'Shàng huǒchē!', 'Lên tàu hỏa!')], answers: ['train'],
         targets: [{ id: 'train', e: '🚂', zh: '火车', py: 'huǒchē', vi: 'tàu hỏa', x: 75, y: 55 }, { id: 'bus', e: '🚌', zh: '公共汽车', py: 'gōnggòng qìchē', vi: 'xe buýt', x: 20, y: 62 }, { id: 'taxi', e: '🚕', zh: '出租车', py: 'chūzūchē', vi: 'taxi', x: 45, y: 64 }] },
       { t: 'fill', ...T('火车中午___了。', 'Huǒchē zhōngwǔ kāi le.', 'Tàu hỏa đã chạy lúc trưa.'), options: ['开', '写', '听'], answer: '开' },
-      { t: 'pic', pic: '🧑‍🦱📖 &nbsp; 👩😴', q: 'Câu nào mô tả đúng bức tranh trên toa tàu?',
-        options: ['有的人在看书，有的人在睡觉。', '有的人在做饭，有的人在睡觉。', '有的人在看书，有的人在喝茶。'], answer: 0,
-        py: 'Yǒude rén zài kàn shū, yǒude rén zài shuìjiào.' },
+      { t: 'pic', img: 'train_inside', q: 'Trên tàu hỏa: câu nào mô tả đúng bức tranh?',
+        options: ['有的人在玩手机，有的人在说话。', '有的人在做饭，有的人在睡觉。', '有的人在写汉字，有的人在喝茶。'], answer: 0,
+        py: 'Yǒude rén zài wán shǒujī, yǒude rén zài shuōhuà.' },
       { t: 'order', tiles: ['有些', '人', '在', '听歌'], answer: '有些人在听歌。', py: 'Yǒuxiē rén zài tīng gē.', vi: 'Có vài người đang nghe nhạc.' },
       { t: 'dialog', a: { who: '白家月', whoVi: 'Bạch Gia Nguyệt', ...T('你们上火车后看见王老师了吗？', 'Nǐmen shàng huǒchē hòu kànjiàn Wáng lǎoshī le ma?', 'Lên tàu rồi các bạn có thấy thầy Vương không?') },
         options: ['没看见。', '没看见了。', '不看见了。'], answer: 0, explain: 'Phủ định hành động đã xảy ra: 没 + động từ, không dùng 了.' },
@@ -99,6 +106,7 @@ window.LEVELS = [
         options: ['那我去接你。', '我爱吃面包。', '我们都是学生。'], answer: 0, explain: '那 = "vậy thì", dùng để đáp lại thông tin người kia vừa nói.' },
       { t: 'dialog', a: { who: '安妮', whoVi: 'Annie', ...T('我们八点到机场，早不早？', 'Wǒmen bā diǎn dào jīchǎng, zǎo bu zǎo?', 'Tụi mình 8 giờ đến sân bay, có sớm không?') },
         options: ['不早。', '没早。', '早不。'], answer: 0, explain: 'Trả lời câu hỏi "早不早" bằng 早 hoặc 不早. Tính từ phủ định dùng 不.' },
+      { t: 'pic', img: 'daxing', q: 'Anh trai hạ cánh ở đây. Đây là đâu?', options: ['大兴机场', '火车站', '西安'], answer: 0, py: 'Dàxīng Jīchǎng' },
       { t: 'mcq', q: 'Bây giờ là 12 giờ, máy bay 3 giờ chiều mới đến. 还要几个小时？', qpy: 'Hái yào jǐ ge xiǎoshí?', options: ['三个小时', '两个小时', '四个小时'], answer: 0 },
       { t: 'speak', ...T('那我去机场接你！', 'Nà wǒ qù jīchǎng jiē nǐ!', 'Vậy em ra sân bay đón anh!') }
     ]
@@ -130,6 +138,8 @@ window.LEVELS = [
         targets: [{ id: 'chair', e: '🪑', zh: '椅子', py: 'yǐzi', vi: 'ghế', x: 20, y: 64 }, { id: 'tv', e: '📺', zh: '电视', py: 'diànshì', vi: 'ti vi', x: 42, y: 52 }, { id: 'pc', e: '💻', zh: '电脑', py: 'diànnǎo', vi: 'máy tính', x: 64, y: 60 }, { id: 'cat', e: '🐈', zh: '猫', py: 'māo', vi: 'con mèo', x: 84, y: 66 }] },
       { t: 'fill', ...T('姐姐和妹妹在做饭，___都很忙。', 'Jiějie hé mèimei zài zuò fàn, tāmen dōu hěn máng.', 'Chị và em gái đang nấu cơm, hai chị em đều rất bận.'), options: ['她们', '他们', '它们'], answer: '她们' },
       { t: 'fill', ...T('这些杯子很漂亮，___都是新的。', 'Zhèxiē bēizi hěn piàoliang, tāmen dōu shì xīn de.', 'Những cái cốc này rất đẹp, chúng đều là đồ mới.'), options: ['它们', '他们', '她们'], answer: '它们' },
+      { t: 'pic', img: 'pets', q: 'Chó, mèo, thỏ đang chơi trong phòng. Dùng từ nào để nói về chúng?', options: ['它们', '他们', '她们'], answer: 0, py: 'tāmen (chúng nó – con vật, đồ vật)' },
+      { t: 'pic', img: 'home_tv', q: 'Cả nhà ai cũng bận. Câu nào đúng với bức tranh?', options: ['有的人在看电视，有的人在做饭。', '有的人在喝咖啡，有的人在写字。', '有的人在睡觉，有的人在听歌。'], answer: 0, py: 'Yǒude rén zài kàn diànshì, yǒude rén zài zuò fàn.' },
       { t: 'fill', ...T('爸爸和哥哥___在家。', 'Bàba hé gēge dōu zài jiā.', 'Bố và anh đều ở nhà.'), options: ['都', '哪', '没'], answer: '都' },
       { t: 'order', tiles: ['我们', '都', '打扫', '了'], answer: '我们都打扫了。', py: 'Wǒmen dōu dǎsǎo le.', vi: 'Chúng tôi đều dọn xong rồi.' },
       { t: 'order', tiles: ['这些', '书', '都', '很', '好看'], answer: '这些书都很好看。', py: 'Zhèxiē shū dōu hěn hǎokàn.', vi: 'Những quyển sách này đều rất hay.' },
@@ -162,8 +172,8 @@ window.LEVELS = [
     tasks: [
       { t: 'scene', steps: [T('放鲤鱼！', 'Fàng lǐyú!', 'Thả cá chép!')], answers: ['fish'],
         targets: [{ id: 'cat', e: '🐈', zh: '猫', py: 'māo', vi: 'mèo', x: 20, y: 56 }, { id: 'fish', e: '🐟', zh: '鲤鱼', py: 'lǐyú', vi: 'cá chép', x: 50, y: 58 }, { id: 'dog', e: '🐕', zh: '狗', py: 'gǒu', vi: 'chó', x: 80, y: 56 }] },
-      { t: 'fill', ...T('你说什么？我没___。', 'Nǐ shuō shénme? Wǒ méi tīngjiàn.', 'Bạn nói gì? Tôi không nghe thấy.'), options: ['听见', '听', '说话'], answer: '听见' },
-      { t: 'fill', ...T('爷爷说话，你们___说话。', 'Yéye shuōhuà, nǐmen búyào shuōhuà.', 'Ông đang nói, các cháu đừng nói chuyện.'), options: ['不要', '没', '都'], answer: '不要' },
+      { t: 'fill', img: 'listen', ...T('你说什么？我没___。', 'Nǐ shuō shénme? Wǒ méi tīngjiàn.', 'Bạn nói gì? Tôi không nghe thấy.'), options: ['听见', '听', '说话'], answer: '听见' },
+      { t: 'fill', img: 'shh', ...T('爷爷说话，你们___说话。', 'Yéye shuōhuà, nǐmen búyào shuōhuà.', 'Ông đang nói, các cháu đừng nói chuyện.'), options: ['不要', '没', '都'], answer: '不要' },
       { t: 'fill', ...T('我喜欢___歌。', 'Wǒ xǐhuan tīng gē.', 'Tôi thích nghe nhạc.'), options: ['听', '听见', '说'], answer: '听' },
       { t: 'dialog', a: { who: '奶奶', whoVi: 'Bà', ...T('你们都听见了吗？', 'Nǐmen dōu tīngjiàn le ma?', 'Các cháu đều nghe thấy chưa?') },
         options: ['我们都听见了。', '我们都听了见。', '我们听见都了。'], answer: 0, explain: '都 đứng trước động từ; 听见 là một khối, 了 đứng sau.' },
@@ -195,6 +205,7 @@ window.LEVELS = [
     tasks: [
       { t: 'scene', steps: [T('我要西瓜。', 'Wǒ yào xīguā.', 'Tôi muốn mua dưa hấu.'), T('我要几个苹果。', 'Wǒ yào jǐ ge píngguǒ.', 'Tôi muốn mua vài quả táo.'), T('我要香蕉。', 'Wǒ yào xiāngjiāo.', 'Tôi muốn mua chuối.')], answers: ['melon', 'apple', 'banana'],
         targets: [{ id: 'apple', e: '🍎', zh: '苹果', py: 'píngguǒ', vi: 'táo', x: 25, y: 58 }, { id: 'melon', e: '🍉', zh: '西瓜', py: 'xīguā', vi: 'dưa hấu', x: 42, y: 62 }, { id: 'flower', e: '🌸', zh: '花', py: 'huā', vi: 'hoa', x: 58, y: 56 }, { id: 'banana', e: '🍌', zh: '香蕉', py: 'xiāngjiāo', vi: 'chuối', x: 74, y: 62 }, { id: 'tea', e: '🍵', zh: '茶', py: 'chá', vi: 'trà', x: 88, y: 58 }] },
+      { t: 'pic', img: 'fruitshop', q: 'Ở sạp hoa quả: câu nào đúng?', options: ['有些水果很便宜，有些水果很贵。', '有些衣服很漂亮，有些衣服不漂亮。', '有的人在喝咖啡，有的人在玩手机。'], answer: 0, py: 'Yǒuxiē shuǐguǒ hěn piányi, yǒuxiē shuǐguǒ hěn guì.' },
       { t: 'fill', ...T('你要___？我要这个。', 'Nǐ yào nǎge? Wǒ yào zhège.', 'Bạn muốn cái nào? Tôi muốn cái này.'), options: ['哪个', '哪些', '哪儿'], answer: '哪个' },
       { t: 'fill', ...T('这些水果都很好吃，___很便宜。', 'Zhèxiē shuǐguǒ dōu hěn hǎochī, hái hěn piányi.', 'Hoa quả này đều ngon, lại còn rẻ.'), options: ['还', '都', '没'], answer: '还' },
       { t: 'order', tiles: ['我', '喜欢', '这个', '也', '喜欢', '那个'], answer: '我喜欢这个，也喜欢那个。', py: 'Wǒ xǐhuan zhège, yě xǐhuan nàge.', vi: 'Tôi thích cái này, cũng thích cái kia.' },
@@ -231,6 +242,7 @@ window.LEVELS = [
     tasks: [
       { t: 'scene', steps: [T('放叶子！', 'Fàng yèzi!', 'Lót lá dong!'), T('放米！', 'Fàng mǐ!', 'Cho gạo vào!'), T('放豆！', 'Fàng dòu!', 'Cho đậu xanh vào!'), T('放肉！', 'Fàng ròu!', 'Cho thịt vào!')], answers: ['leaf', 'rice', 'bean', 'meat'],
         targets: [{ id: 'meat', e: '🥩', zh: '肉', py: 'ròu', vi: 'thịt', x: 20, y: 60 }, { id: 'leaf', e: '🍃', zh: '叶子', py: 'yèzi', vi: 'lá', x: 38, y: 56 }, { id: 'bean', e: '🫘', zh: '豆', py: 'dòu', vi: 'đậu', x: 60, y: 60 }, { id: 'rice', e: '🍚', zh: '米', py: 'mǐ', vi: 'gạo', x: 80, y: 56 }] },
+      { t: 'pic', img: 'dishes', q: 'Mâm cơm Tết đã dọn xong! Khen thế nào cho đúng?', options: ['这些菜都好吃，还很好看。', '这些菜好吃都，很好看还。', '这些菜都好吃，也很好吃看。'], answer: 0, py: 'Zhèxiē cài dōu hǎochī, hái hěn hǎokàn.' },
       { t: 'fill', ...T('我们包___五个粽子。', 'Wǒmen bāole wǔ ge zòngzi.', 'Chúng tôi đã gói năm cái bánh chưng.'), options: ['了', '没', '都'], answer: '了' },
       { t: 'fill', ...T('我还___吃早饭。', 'Wǒ hái méi chī zǎofàn.', 'Tôi vẫn chưa ăn sáng.'), options: ['没', '不', '了'], answer: '没' },
       { t: 'order', tiles: ['粽子', '要', '煮', '十个', '小时'], answer: '粽子要煮十个小时。', py: 'Zòngzi yào zhǔ shí ge xiǎoshí.', vi: 'Bánh chưng phải luộc mười tiếng.' },
@@ -266,6 +278,7 @@ window.LEVELS = [
       { t: 'scene', steps: [T('我要“福”字。', 'Wǒ yào "fú" zì.', 'Tôi xin chữ "Phúc".'), T('我要“春”字。', 'Wǒ yào "chūn" zì.', 'Tôi xin chữ "Xuân".')], answers: ['fu', 'chun'],
         targets: [{ id: 'xi', big: '喜', zh: '喜', py: 'xǐ', vi: 'hỷ', x: 22, y: 50 }, { id: 'fu', big: '福', zh: '福', py: 'fú', vi: 'phúc', x: 42, y: 50 }, { id: 'chun', big: '春', zh: '春', py: 'chūn', vi: 'xuân', x: 62, y: 50 }, { id: 'an', big: '安', zh: '安', py: 'ān', vi: 'an', x: 82, y: 50 }] },
       { t: 'fill', ...T('你会写___汉字？', 'Nǐ huì xiě nǎxiē Hànzì?', 'Bạn biết viết những chữ Hán nào?'), options: ['哪些', '哪儿', '谁'], answer: '哪些' },
+      { t: 'pic', img: 'classroom', q: 'Trong lớp tiếng Trung: câu nào đúng?', options: ['有的学生在看书，有的学生在写汉字。', '有的学生在睡觉，有的学生在看电视。', '有些学生在做饭，有些学生在听歌。'], answer: 0, py: 'Yǒude xuésheng zài kàn shū, yǒude xuésheng zài xiě Hànzì.' },
       { t: 'char', q: 'Chọn chữ "xiě – viết"', py: 'xiě', options: ['写', '与', '马'], answer: '写' },
       { t: 'char', q: 'Chọn chữ "zì – chữ"', py: 'zì', options: ['子', '字', '学'], answer: '字' },
       { t: 'char', q: 'Chọn chữ "Hàn" trong 汉语 (tiếng Trung)', py: 'Hàn', options: ['没', '汗', '汉'], answer: '汉' },
@@ -336,6 +349,7 @@ window.LEVELS = [
       { t: 'fill', ...T('我哥哥___在北京。', 'Wǒ gēge zhù zài Běijīng.', 'Anh trai tôi sống ở Bắc Kinh.'), options: ['住', '上', '接'], answer: '住' },
       { t: 'fill', ...T('你今天有___吗？', 'Nǐ jīntiān yǒu shíjiān ma?', 'Hôm nay bạn có rảnh không?'), options: ['时间', '时候'], answer: '时间' },
       { t: 'fill', ...T('我下课的___给你打电话。', 'Wǒ xiàkè de shíhou gěi nǐ dǎ diànhuà.', 'Lúc tan học tôi gọi điện cho bạn.'), options: ['时候', '时间'], answer: '时候' },
+      { t: 'pic', img: 'family', q: 'Bức ảnh cả nhà. Những người trong ảnh là…', options: ['家人', '男朋友', '小学'], answer: 0, py: 'jiārén – người nhà' },
       { t: 'mcq', q: '"Học sinh tiểu học" là gì?', options: ['小学生', '中学生', '大学生'], answer: 0 },
       { t: 'order', tiles: ['明年', '女儿', '上', '中学'], answer: '明年女儿上中学。', py: 'Míngnián nǚ\'ér shàng zhōngxué.', vi: 'Năm sau con gái vào trung học.' },
       { t: 'dialog', a: { who: '叔叔', whoVi: 'Chú', ...T('你住在哪儿？', 'Nǐ zhù zài nǎr?', 'Cháu sống ở đâu?') },
@@ -372,6 +386,8 @@ window.LEVELS = [
       { t: 'dialog', a: { who: '朋友', whoVi: 'Bạn', ...T('我明天有时间。', 'Wǒ míngtiān yǒu shíjiān.', 'Mai mình rảnh.') },
         options: ['那我们明天见。', '哪我们明天见。', '我们都明天见了。'], answer: 0, explain: '那 (nà, thanh 4) = vậy thì; 哪 (nǎ, thanh 3) là từ để hỏi.' },
       { t: 'fill', ...T('北京非常漂亮，___很好玩儿。', 'Běijīng fēicháng piàoliang, yě hěn hǎowánr.', 'Bắc Kinh rất đẹp, cũng rất vui.'), options: ['也', '没', '哪'], answer: '也' },
+      { t: 'pic', img: 'xian', q: 'Năm ngoái cô đi xem tượng binh mã. Cô đã đi đâu?', options: ['西安', '北京', '大兴机场'], answer: 0, py: 'Xī\'ān' },
+      { t: 'pic', img: 'cafe', q: 'Ở quán cà phê: câu nào đúng?', options: ['有的人在喝咖啡，有的人在玩手机。', '有的人在做饭，有的人在看电视。', '有的人在写汉字，有的人在开车。'], answer: 0, py: 'Yǒude rén zài hē kāfēi, yǒude rén zài wán shǒujī.' },
       { t: 'order', tiles: ['我', '想', '坐', '飞机', '去', '北京'], answer: '我想坐飞机去北京。', py: 'Wǒ xiǎng zuò fēijī qù Běijīng.', vi: 'Tôi muốn đi máy bay đến Bắc Kinh.' },
       { t: 'dialog', a: { who: '李文', whoVi: 'Lý Văn', ...T('你们都想去哪儿？', 'Nǐmen dōu xiǎng qù nǎr?', 'Các bạn đều muốn đi đâu?') },
         options: ['我们都想去北京。', '我们去北京都想。', '都我们想去北京。'], answer: 0, explain: '都 đứng sau chủ ngữ, trước động từ.' },

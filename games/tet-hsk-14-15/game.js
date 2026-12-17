@@ -67,50 +67,61 @@
   }
 
   // ========== TẠO NHÂN VẬT ==========
-  const CATS = [
-    ['style', 'Đồ hoạ', '画风'], ['gender', 'Giới tính', '性别'], ['skin', 'Màu da', '肤色'], ['face', 'Khuôn mặt', '脸'], ['hair', 'Kiểu tóc', '头发'],
-    ['hairColor', 'Màu tóc', '发色'], ['eyes', 'Mắt', '眼睛'], ['nose', 'Mũi', '鼻子'], ['mouth', 'Miệng', '嘴巴'], ['outfit', 'Trang phục', '衣服'],
-    ['outfitColor', 'Màu áo', '颜色'], ['headAcc', 'Đội đầu', '头饰'], ['faceAcc', 'Mặt', '脸饰'], ['handAcc', 'Cầm tay', '手持']
+  const GROUPS = [
+    { k: 'base', icon: '🧍', name: 'Cơ bản', zh: '基本', items: [['style', 'Phong cách vẽ', '画风'], ['gender', 'Giới tính', '性别'], ['skin', 'Màu da', '肤色']] },
+    { k: 'face', icon: '😊', name: 'Khuôn mặt', zh: '脸', items: [['face', 'Dáng mặt', '脸型'], ['eyes', 'Mắt', '眼睛'], ['mouth', 'Miệng', '嘴巴'], ['nose', 'Mũi', '鼻子'], ['faceAcc', 'Trang điểm & kính', '脸饰']] },
+    { k: 'hair', icon: '💇', name: 'Tóc', zh: '头发', items: [['hair', 'Kiểu tóc', '发型'], ['hairColor', 'Màu tóc', '发色']] },
+    { k: 'outfit', icon: '👘', name: 'Trang phục', zh: '衣服', items: [['outfit', 'Bộ đồ', '衣服'], ['outfitColor', 'Màu áo', '颜色']] },
+    { k: 'acc', icon: '🎀', name: 'Phụ kiện', zh: '配饰', items: [['headAcc', 'Trên đầu', '头饰'], ['handAcc', 'Cầm trên tay', '手持'], ['pet', 'Thú cưng đi cùng', '宠物']] }
   ];
   function creator(first) {
     let cfg = Object.assign({}, S.avatar || Avatar.DEFAULTS.f);
     if (!cfg.artStyle) cfg.artStyle = 'chibi';
-    let cat = 'gender';
-    $app.innerHTML = `<div class="hud"><div class="title">👗 Tạo nhân vật của bạn <small class="zh">创造你的角色 · chuàngzào nǐ de juésè</small></div>${first ? '' : '<button id="back">↩ Bản đồ</button>'}</div>
-      <div class="wrap"><div class="creator"><div class="preview"><div class="big" id="pv"></div>
-      <div class="row" style="margin-top:8px;justify-content:center"><button class="white" id="rnd">🎲 Ngẫu nhiên</button><button class="green" id="save">✔ Lưu nhân vật</button></div>
-      <p class="note" style="text-align:center">Mẹo: mỗi mục có tên tiếng Trung, đọc thử để học thêm từ nhé!</p></div>
-      <div class="panel" style="margin-top:0"><div class="cats" id="cats"></div><div id="choices"></div></div></div></div>`;
-    const pv = () => { document.getElementById('pv').innerHTML = Avatar.render(cfg); document.body.classList.toggle('dongho', cfg.artStyle === 'dongho'); };
-    const drawCats = () => document.getElementById('cats').innerHTML = CATS.map(([k, v, z]) => `<button data-k="${k}" class="${k === cat ? 'on' : ''}">${v}<small>${z}</small></button>`).join('');
-    const drawChoices = () => {
-      const el = document.getElementById('choices'); let h = '';
+    let grp = 'base';
+    $app.innerHTML = `<div class="hud"><div class="title">✨ Tạo nhân vật <small class="zh">创造你的角色</small></div>${first ? '' : '<button id="back">↩ Bản đồ</button>'}</div>
+      <div class="wrap"><div class="creator"><div class="preview"><div class="big"><div id="pv"></div><div class="pv-pet" id="pvpet"></div></div>
+      <div class="row" style="justify-content:center;margin-top:6px"><button class="white" id="rnd">🎲 Ngẫu nhiên</button><button class="green" id="save">✔ Xong</button></div></div>
+      <div class="panel cr-panel"><div class="gtabs" id="gtabs"></div><div id="choices"></div></div></div></div>`;
+    const pv = () => {
+      const el = document.getElementById('pv'); el.innerHTML = Avatar.render(cfg);
+      document.getElementById('pvpet').textContent = Avatar.pet(cfg);
+      el.animate([{ transform: 'scale(.96)' }, { transform: 'scale(1)' }], 200);
+      document.body.classList.toggle('dongho', cfg.artStyle === 'dongho');
+    };
+    const drawTabs = () => document.getElementById('gtabs').innerHTML = GROUPS.map(g => `<button data-g="${g.k}" class="${g.k === grp ? 'on' : ''}"><span class="gi">${g.icon}</span>${g.name}<small class="zh">${g.zh}</small></button>`).join('');
+    const section = ([cat, name, zh]) => {
       const headOnly = ['face', 'eyes', 'nose', 'mouth', 'faceAcc', 'hair', 'hairColor', 'skin'].includes(cat);
+      let h = `<div class="sec"><div class="sec-h">${name} <span class="zh">${zh}</span></div>`;
       if (cat === 'style') {
-        h = `<div class="choices" style="grid-template-columns:1fr 1fr">${[['chibi', 'Chibi dễ thương', 'Q版'], ['dongho', 'Tranh Đông Hồ', '东湖年画']].map(([k, v, z]) =>
-          `<div class="choice ${cfg.artStyle === k ? 'on' : ''}" data-v="${k}">${Avatar.render(Object.assign({}, cfg, { artStyle: k }))}<b>${v}</b><span class="zh">${z}</span></div>`).join('')}</div>
-          <p class="note">Đồ hoạ áp dụng cho cả nhân vật và khung cảnh trong game. Đổi lại lúc nào cũng được.</p>`;
+        h += `<div class="choices two">${[['chibi', 'Chibi dễ thương', 'Q版'], ['dongho', 'Tranh Đông Hồ', '东湖年画']].map(([k, v, z]) =>
+          `<div class="choice ${cfg.artStyle === k ? 'on' : ''}" data-c="style" data-v="${k}">${Avatar.render(Object.assign({}, cfg, { artStyle: k }))}<b>${v}</b><span class="zh">${z}</span></div>`).join('')}</div>`;
       } else if (cat === 'skin' || cat === 'hairColor' || cat === 'outfitColor') {
         const list = cat === 'skin' ? (cfg.artStyle === 'dongho' ? Avatar.DH_SKIN : Avatar.SKINS) : cat === 'hairColor' ? Avatar.HAIR_COLORS : (cfg.artStyle === 'dongho' ? Avatar.DH_OUTFIT : Avatar.OUTFIT_COLORS);
-        h = `<div class="row">${list.map((c, i) => `<div class="swatch ${cfg[cat] === i ? 'on' : ''}" data-v="${i}" style="background:${c}"></div>`).join('')}</div>` + (cat === 'hairColor' && cfg.artStyle === 'dongho' ? '<p class="note">Tranh Đông Hồ luôn vẽ tóc màu đen than.</p>' : '');
+        h += `<div class="row">${list.map((c, i) => `<div class="swatch ${cfg[cat] === i ? 'on' : ''}" data-c="${cat}" data-v="${i}" style="background:${c}"></div>`).join('')}</div>` + (cat === 'hairColor' && cfg.artStyle === 'dongho' ? '<p class="note">Tranh Đông Hồ luôn vẽ tóc đen.</p>' : '');
+      } else if (cat === 'pet') {
+        h += `<div class="choices">${Avatar.OPTIONS.pet.map(([k, v, z]) => `<div class="choice ${(cfg.pet || 'none') === k ? 'on' : ''}" data-c="pet" data-v="${k}"><div class="petbig">${Avatar.PETS[k] || '🚫'}</div>${v}<span class="zh">${z}</span></div>`).join('')}</div>`;
       } else {
-        h = `<div class="choices">${Avatar.OPTIONS[cat].map(([k, v, z]) => `<div class="choice ${cfg[cat] === k ? 'on' : ''}" data-v="${k}">${Avatar.render(Object.assign({}, cfg, { [cat]: k }, cat === 'gender' ? Avatar.DEFAULTS[k] && { ...Avatar.DEFAULTS[k], artStyle: cfg.artStyle } : {}), { head: headOnly })}${v}<span class="zh">${z}</span></div>`).join('')}</div>`;
+        h += `<div class="choices">${Avatar.OPTIONS[cat].map(([k, v, z]) => `<div class="choice ${cfg[cat] === k ? 'on' : ''}" data-c="${cat}" data-v="${k}">${Avatar.render(Object.assign({}, cfg, cat === 'gender' ? Object.assign({}, Avatar.DEFAULTS[k], { artStyle: cfg.artStyle, skin: cfg.skin }) : { [cat]: k }), { head: headOnly })}${v}<span class="zh">${z}</span></div>`).join('')}</div>`;
       }
-      el.innerHTML = h;
+      return h + '</div>';
+    };
+    const drawChoices = () => {
+      const el = document.getElementById('choices');
+      el.innerHTML = GROUPS.find(g => g.k === grp).items.map(section).join('');
       el.querySelectorAll('[data-v]').forEach(x => x.onclick = () => {
-        Sound.sfx('click'); let v = x.dataset.v;
+        Sound.sfx('click'); const cat = x.dataset.c; let v = x.dataset.v;
         if (['skin', 'hairColor', 'outfitColor'].includes(cat)) v = Number(v);
         if (cat === 'style') cfg.artStyle = v;
-        else if (cat === 'gender' && v !== cfg.gender) cfg = Object.assign({}, Avatar.DEFAULTS[v], { skin: cfg.skin, artStyle: cfg.artStyle });
+        else if (cat === 'gender' && v !== cfg.gender) cfg = Object.assign({}, Avatar.DEFAULTS[v], { skin: cfg.skin, artStyle: cfg.artStyle, pet: cfg.pet });
         else cfg[cat] = v;
-        pv(); drawChoices();
+        const sc = el.scrollTop; pv(); drawChoices(); el.scrollTop = sc;
       });
     };
-    document.getElementById('cats').onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.k; drawCats(); drawChoices(); };
+    document.getElementById('gtabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; grp = b.dataset.g; Sound.sfx('click'); drawTabs(); drawChoices(); };
     document.getElementById('rnd').onclick = () => { cfg = Object.assign(Avatar.randomize(), { artStyle: cfg.artStyle }); pv(); drawChoices(); Sound.sfx('pop'); };
     document.getElementById('save').onclick = async () => { S.avatar = cfg; await api(`/api/games/${GID}/avatar`, { method: 'PUT', body: { avatar: cfg } }); applyStyle(); Sound.sfx('win'); map(); };
     if (!first) document.getElementById('back').onclick = () => { applyStyle(); map(); };
-    drawCats(); drawChoices(); pv();
+    drawTabs(); drawChoices(); pv();
   }
 
   // ========== BẢN ĐỒ ==========
@@ -119,19 +130,22 @@
     const st = S.state; const sm = st.summary;
     const free = st.difficulty === 'free';
     const cur = LEVELS.find(l => !(st.levels[l.n] && st.levels[l.n].passed) && unlocked(l.n));
-    $app.innerHTML = `<div class="hud"><div class="title">🧧 Tết Việt – Hành trình Hán ngữ <small class="zh">过越南春节 · 学汉语 · Bài 14–15</small></div>
-      <button id="snd">${Sound.music ? '🔊' : '🔈'} Nhạc</button><button id="home">↩ Về cổng</button></div>
-      <div class="wrap"><div class="map-head"><div class="av" id="av" title="Đổi nhân vật">${avSvg()}</div>
-      <div class="who"><h2>${esc(st.user.displayName)}</h2><div>🏅 <b>${sm.totalScore}</b> điểm · ⭐ <b>${sm.stars}</b>/30 · 🗺️ ${sm.completed}/10 ải</div>
-      <div style="margin-top:6px">Độ khó: ${free ? `<select id="dsel">${Object.entries(DIFF).map(([k, v]) => `<option value="${k}" ${S.diffKey === k ? 'selected' : ''}>${v.name} (${v.lives} mạng${v.timer ? ', ' + v.timer + 'giây/câu' : ''}, điểm ×${v.mult})</option>`).join('')}</select>` : `<b>${DIFF[S.diffKey].name}</b> <span class="note">(giáo viên chọn)</span>`}</div></div>
-      <div class="toolbar"><button class="white" id="edit">👗 Nhân vật</button><button class="white" id="style">🎨 ${styleName() === 'dongho' ? 'Đông Hồ' : 'Chibi'}</button><button class="gold" id="rank">🏆 Xếp hạng</button></div></div>
-      <div class="scroll"><h2 class="zh">春节之路 · Đường về Tết</h2><p class="note" style="text-align:center">Mỗi ải gồm: hội thoại → học từ & ngữ pháp → thử thách. Qua ải để mở ải tiếp theo.</p>
-      <div class="path">${LEVELS.map(l => { const L = st.levels[l.n]; const ok = unlocked(l.n); const stars = L ? L.stars : 0;
-        return `<div class="node ${ok ? '' : 'locked'} ${l.boss ? 'boss' : ''} ${cur && cur.n === l.n ? 'current' : ''}" data-n="${l.n}">
+    $app.innerHTML = `<div class="hud"><div class="title">🧧 Tết Việt <small class="zh">过越南春节 · Bài 14–15</small></div>
+      <button id="snd" title="Nhạc nền">${Sound.music ? '🔊' : '🔈'}</button><button id="style" title="Đổi đồ hoạ">🎨 ${styleName() === 'dongho' ? 'Đông Hồ' : 'Chibi'}</button><button id="home" title="Về cổng">🏠</button></div>
+      <div class="wrap"><div class="map-head"><div class="av" id="av" title="Sửa nhân vật">${avSvg()}<span class="pet-mini">${Avatar.pet(S.avatar)}</span></div>
+      <div class="who"><h2>${esc(st.user.displayName)}</h2>
+        <div class="pills"><span class="pill2">🏅 ${sm.totalScore}</span><span class="pill2">⭐ ${sm.stars}/30</span><span class="pill2">🗺️ ${sm.completed}/10</span>
+        ${free ? `<select id="dsel" class="pill2">${Object.entries(DIFF).map(([k, v]) => `<option value="${k}" ${S.diffKey === k ? 'selected' : ''}>${v.name} · ${'❤️'.repeat(v.lives)}</option>`).join('')}</select>` : `<span class="pill2">${DIFF[S.diffKey].name} · ${'❤️'.repeat(DIFF[S.diffKey].lives)}</span>`}</div></div>
+      <div class="toolbar"><button class="white" id="edit">👗 Nhân vật</button><button class="gold" id="rank">🏆 Xếp hạng</button></div></div>
+      ${cur ? `<button class="green bigplay" id="play">▶ Chơi tiếp: Ải ${cur.n} · ${esc(cur.title)}</button>` : ''}
+      <div class="road">${LEVELS.map((l, i) => { const L = st.levels[l.n]; const ok = unlocked(l.n); const stars = L ? L.stars : 0;
+        return `<div class="node ${ok ? '' : 'locked'} ${l.boss ? 'boss' : ''} ${cur && cur.n === l.n ? 'current' : ''} ${i % 2 ? 'down' : ''}" data-n="${l.n}" title="${esc(l.date)} · ${esc(l.title)}">
         ${cur && cur.n === l.n ? `<div class="me-av">${avSvg({ head: true })}</div>` : ''}
-        <div class="disk">${ok ? l.n : '🔒'}</div><div class="st">${L && L.passed ? '⭐'.repeat(stars) + '<span style="opacity:.25">' + '⭐'.repeat(3 - stars) + '</span>' : ''}</div>
-        <div class="nm">${esc(l.title)}</div><div class="dt">${esc(l.date)} · <span class="zh">${l.zh}</span></div>${L && L.best ? `<div class="dt">🏅 ${L.best}</div>` : ''}</div>`; }).join('')}</div></div></div>`;
-    document.querySelectorAll('.node').forEach(n => n.onclick = () => { const k = Number(n.dataset.n); if (unlocked(k)) { Sound.sfx('click'); level(LEVELS[k - 1]); } else { Sound.sfx('bad'); } });
+        <div class="disk"><span class="ico">${ok ? LEVEL_ICON[l.n - 1] : '🔒'}</span><span class="num">${l.n}</span></div>
+        <div class="st">${L && L.passed ? '⭐'.repeat(stars) + '<span class="off">' + '⭐'.repeat(3 - stars) + '</span>' : ''}</div>
+        <div class="nm">${esc(l.title)}</div></div>`; }).join('')}</div></div>`;
+    document.querySelectorAll('.node').forEach(n => n.onclick = () => { const k = Number(n.dataset.n); if (unlocked(k)) { Sound.sfx('click'); level(LEVELS[k - 1]); } else { Sound.sfx('bad'); n.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 300); } });
+    const pl = document.getElementById('play'); if (pl) pl.onclick = () => level(cur);
     document.getElementById('edit').onclick = document.getElementById('av').onclick = () => creator(false);
     document.getElementById('style').onclick = async () => { S.avatar.artStyle = styleName() === 'dongho' ? 'chibi' : 'dongho'; applyStyle(); await api(`/api/games/${GID}/avatar`, { method: 'PUT', body: { avatar: S.avatar } }); map(); };
     document.getElementById('rank').onclick = showRank;
@@ -140,6 +154,7 @@
     const ds = document.getElementById('dsel');
     if (ds) ds.onchange = async () => { S.diffKey = ds.value; S.showPy = DIFF[S.diffKey].py === 'show'; S.showVi = DIFF[S.diffKey].vi; await api(`/api/games/${GID}/difficulty`, { method: 'PUT', body: { difficulty: ds.value } }); map(); };
   }
+  const LEVEL_ICON = ['🚂', '✈️', '🧹', '🐟', '🛒', '🟩', '🖌️', '🌸', '🎆', '🧧'];
   async function showRank() {
     const r = await api('/api/leaderboard?game=' + GID);
     modal(`<h2>🏆 Bảng xếp hạng <span class="zh">排行榜</span></h2>${rankTable(r.rows.slice(0, 30), r.me)}<p><button data-close>Đóng</button></p>`);
@@ -155,16 +170,17 @@
     return `<div class="stage" id="stage"><svg class="scene" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice">${SCENES[L.scene]()}</svg>
       <div class="layer" id="props">${L.props.map((p, i) => `<div class="prop ${p.vanish ? '' : 'hidden'}" data-i="${i}" style="left:${p.x}%;top:${p.y}%">${p.e}</div>`).join('')}</div>
       <div class="layer" id="targets"></div><div class="layer" id="bubbles"></div>
-      <div class="avatar" id="me" style="left:12%">${avSvg()}</div></div>`;
+      <div class="pet" id="pet" style="left:5%">${Avatar.pet(S.avatar)}</div><div class="avatar" id="me" style="left:12%">${avSvg()}</div></div>`;
   }
   const meEl = () => document.getElementById('me');
   async function walkTo(x) {
     const m = meEl(); if (!m) return;
     const cur = parseFloat(m.style.left);
     m.classList.toggle('flip', x < cur); m.classList.add('walk'); m.style.left = x + '%';
+    const pt = document.getElementById('pet'); if (pt) { pt.style.left = (x < cur ? x + 8 : x - 8) + '%'; pt.classList.add('hop'); setTimeout(() => pt.classList.remove('hop'), 1200); }
     await sleep(820); m.classList.remove('walk');
   }
-  function anim(cls) { const m = meEl(); if (!m) return; m.classList.remove('jump', 'act', 'sad'); void m.offsetWidth; m.classList.add(cls); setTimeout(() => m.classList.remove(cls), 800); }
+  function anim(cls) { const m = meEl(); if (!m) return; const pt = document.getElementById('pet'); if (pt && cls !== 'sad') { pt.classList.remove('hop'); void pt.offsetWidth; pt.classList.add('hop'); } m.classList.remove('jump', 'act', 'sad'); void m.offsetWidth; m.classList.add(cls); setTimeout(() => m.classList.remove(cls), 800); }
   function sparkleAt(x, y, e) { const st = document.getElementById('stage'); if (!st) return; for (let i = 0; i < 3; i++) { const s = document.createElement('div'); s.className = 'sparkle'; s.textContent = e || '✨'; s.style.left = (x + (i - 1) * 4) + '%'; s.style.top = (y - i * 3) + '%'; s.style.animationDelay = i * .12 + 's'; st.appendChild(s); setTimeout(() => s.remove(), 1500); } }
   function say(text, side, x) {
     const b = document.getElementById('bubbles'); if (!b) return;
@@ -184,47 +200,58 @@
   }
   function bindQuit() { const q = document.getElementById('quit'); if (q) q.onclick = () => { stopTimer(); if (confirm('Thoát ải? Kết quả ải này sẽ không được lưu.')) map(); }; }
 
-  // --- Phần 1: Hội thoại ---
+  // --- Phần 1: Hội thoại (kể chuyện từng câu) ---
   function intro() {
     const L = G.L;
-    $app.innerHTML = hud(`<span class="stat">📖 Hội thoại</span>`) + `<div class="wrap">${stageHtml(L)}
-      <div class="panel"><div class="q-kind">Câu chuyện · 故事</div><p style="margin:4px 0 10px">${esc(L.story)}</p>
-      <div class="row" style="margin-bottom:8px"><button class="gold" id="playAll">▶ Nghe cả đoạn hội thoại</button>
-      <label><input type="checkbox" id="tpy" ${S.showPy ? 'checked' : ''}> Pinyin</label><label><input type="checkbox" id="tvi" ${S.showVi ? 'checked' : ''}> Tiếng Việt</label></div>
-      <div class="chat" id="chat"></div>
-      <div class="row" style="justify-content:flex-end;margin-top:12px"><button id="next">Học từ mới & ngữ pháp →</button></div></div></div>`;
+    let k = 0, full = false;
+    $app.innerHTML = hud(`<span class="stat">📖 1/3 Hội thoại</span>`) + `<div class="wrap">${stageHtml(L)}
+      <div class="panel story"><div class="story-top"><span class="q-kind">📜 ${esc(L.date)}</span><span class="note">${esc(L.story)}</span></div>
+      <div id="line"></div>
+      <div class="story-nav"><button class="white icon" id="prev">◀</button><div class="dots" id="dots"></div><button class="white icon" id="again">🔊</button><button class="gold" id="nextl">Tiếp ▶</button></div>
+      <div class="row story-opts"><label><input type="checkbox" id="tpy" ${S.showPy ? 'checked' : ''}> Pinyin</label><label><input type="checkbox" id="tvi" ${S.showVi ? 'checked' : ''}> Tiếng Việt</label>
+      <button class="white small" id="full">📜 Xem cả đoạn</button><span style="flex:1"></span><button class="green" id="next">Học từ mới →</button></div>
+      <div class="chat" id="chat" style="display:none"></div></div></div>`;
     bindQuit();
     const npcs = [...new Set(L.dialogue.filter(d => !d.me).map(d => d.who))];
     const st = document.getElementById('stage');
-    npcs.forEach((w, i) => { const n = document.createElement('div'); n.className = 'npc'; n.style.left = (70 + i * 14) + '%'; n.textContent = NPC[w] || '🙂'; st.appendChild(n); });
-    walkTo(35);
-    const drawChat = (upto, scroll) => {
-      document.getElementById('chat').innerHTML = L.dialogue.slice(0, upto).map((d, i) => `<div class="line ${d.me ? 'me' : ''}"><div class="face">${d.me ? avSvg({ head: true }) : (NPC[d.who] || '🙂')}</div>
-        <div class="say"><div class="name">${d.me ? esc(S.state.user.displayName) + ' (bạn)' : `${d.who} · ${esc(d.whoVi)}`}</div><div class="zh">${esc(d.zh)} <button class="spk" data-i="${i}">🔊</button></div>
-        ${S.showPy ? `<div class="q-py">${esc(d.py)}</div>` : ''}${S.showVi ? `<div class="q-vi">${esc(d.vi)}</div>` : ''}</div></div>`).join('');
-      document.querySelectorAll('#chat .spk').forEach(b => b.onclick = () => { const d = L.dialogue[b.dataset.i]; showLine(d); Sound.speak(d.zh); });
-      if (scroll) { const c = document.getElementById('chat'); c.scrollTop = c.scrollHeight; }
+    npcs.forEach((w, i) => { const n = document.createElement('div'); n.className = 'npc'; n.dataset.who = w; n.style.left = (72 + i * 13) + '%'; n.textContent = NPC[w] || '🙂'; st.appendChild(n); });
+    walkTo(36);
+    const face = d => d.me ? avSvg({ head: true }) : (NPC[d.who] || '🙂');
+    const show = (i, speak) => {
+      k = Math.max(0, Math.min(L.dialogue.length - 1, i)); const d = L.dialogue[k];
+      document.getElementById('line').innerHTML = `<div class="line big ${d.me ? 'me' : ''}"><div class="face">${face(d)}</div><div class="say"><div class="name">${d.me ? esc(S.state.user.displayName) + ' (bạn)' : `${d.who} · ${esc(d.whoVi)}`}</div>
+        <div class="zh">${esc(d.zh)}</div>${S.showPy ? `<div class="q-py">${esc(d.py)}</div>` : ''}${S.showVi ? `<div class="q-vi">${esc(d.vi)}</div>` : ''}</div></div>`;
+      document.getElementById('dots').innerHTML = L.dialogue.map((_, j) => `<span class="${j === k ? 'on' : j < k ? 'done' : ''}"></span>`).join('');
+      document.querySelectorAll('.npc').forEach(n => n.classList.toggle('talk', !d.me && n.dataset.who === d.who));
+      const b = `<div class="zh">${esc(d.zh)}</div>${S.showPy ? `<div class="py">${esc(d.py)}</div>` : ''}`;
+      if (d.me) { anim('jump'); say(b, 'left', 26); } else { const idx = npcs.indexOf(d.who); say(b, 'right', Math.max(2, 22 - idx * 13)); }
+      document.getElementById('nextl').textContent = k === L.dialogue.length - 1 ? 'Nghe lại ↺' : 'Tiếp ▶';
+      document.getElementById('next').classList.toggle('pulse', k === L.dialogue.length - 1);
+      if (speak) Sound.speak(d.zh);
     };
-    const showLine = d => { if (d.me) { anim('jump'); say(`<div class="zh">${esc(d.zh)}</div>${S.showPy ? `<div class="py">${esc(d.py)}</div>` : ''}`, 'left', 22); } else { const i = npcs.indexOf(d.who); say(`<div class="zh">${esc(d.zh)}</div>${S.showPy ? `<div class="py">${esc(d.py)}</div>` : ''}`, 'right', Math.max(2, 26 - i * 14)); } };
-    let shown = L.dialogue.length; drawChat(shown);
-    let playing = false;
-    document.getElementById('playAll').onclick = async () => {
-      if (playing) return; playing = true;
-      for (let i = 0; i < L.dialogue.length; i++) { if (!document.getElementById('chat')) return; drawChat(i + 1, true); showLine(L.dialogue[i]); await Sound.speak(L.dialogue[i].zh); await sleep(350); }
-      playing = false;
+    const drawChat = () => {
+      document.getElementById('chat').innerHTML = L.dialogue.map((d, i) => `<div class="line ${d.me ? 'me' : ''}"><div class="face">${face(d)}</div>
+        <div class="say"><div class="zh">${esc(d.zh)} <button class="spk" data-i="${i}">🔊</button></div>${S.showPy ? `<div class="q-py">${esc(d.py)}</div>` : ''}${S.showVi ? `<div class="q-vi">${esc(d.vi)}</div>` : ''}</div></div>`).join('');
+      document.querySelectorAll('#chat .spk').forEach(b => b.onclick = () => { show(+b.dataset.i, true); });
     };
-    document.getElementById('tpy').onchange = e => { S.showPy = e.target.checked; drawChat(L.dialogue.length); };
-    document.getElementById('tvi').onchange = e => { S.showVi = e.target.checked; drawChat(L.dialogue.length); };
+    document.getElementById('prev').onclick = () => show(k - 1, true);
+    document.getElementById('nextl').onclick = () => show(k === L.dialogue.length - 1 ? 0 : k + 1, true);
+    document.getElementById('again').onclick = () => Sound.speak(L.dialogue[k].zh);
+    document.getElementById('full').onclick = () => { full = !full; document.getElementById('chat').style.display = full ? '' : 'none'; if (full) drawChat(); };
+    document.getElementById('tpy').onchange = e => { S.showPy = e.target.checked; show(k); if (full) drawChat(); };
+    document.getElementById('tvi').onchange = e => { S.showVi = e.target.checked; show(k); if (full) drawChat(); };
     document.getElementById('next').onclick = learn;
-    if (!Sound.hasVoice()) setTimeout(() => { const c = document.getElementById('chat'); if (c) c.insertAdjacentHTML('beforebegin', '<p class="note">⚠️ Máy chưa có giọng đọc tiếng Trung. Hãy dùng Chrome hoặc Edge (hoặc cài giọng "Chinese (Simplified)" trong cài đặt máy) để nghe phát âm.</p>'); }, 1500);
+    show(0, false);
+    setTimeout(() => { if (document.getElementById('line')) Sound.speak(L.dialogue[0].zh); }, 900);
+    if (!Sound.hasVoice()) setTimeout(() => { const c = document.getElementById('line'); if (c) c.insertAdjacentHTML('afterend', '<p class="note">⚠️ Máy chưa có giọng đọc tiếng Trung. Hãy dùng Chrome hoặc Edge để nghe phát âm.</p>'); }, 1500);
   }
 
   // --- Phần 2: Học từ & ngữ pháp ---
   function learn() {
     const L = G.L; speechSynthesis && speechSynthesis.cancel();
     const words = L.vocab.map(word);
-    $app.innerHTML = hud(`<span class="stat">📚 Học từ</span>`) + `<div class="wrap"><div class="panel">
-      <div class="q-kind">Từ mới · 生词 — bấm vào thẻ để nghe</div><div class="cards">${words.map(w => `<div class="vcard" data-zh="${esc(w.zh)}"><div class="zh">${esc(w.zh)}</div><div class="py">${esc(w.py)}</div><div class="vi">${esc(w.vi)}</div><span class="tag">Bài ${w.lesson}</span></div>`).join('')}</div>
+    $app.innerHTML = hud(`<span class="stat">📚 2/3 Học từ</span>`) + `<div class="wrap"><div class="panel">
+      <div class="q-kind">Từ mới · 生词 — bấm vào thẻ để nghe</div><div class="cards">${words.map(w => `<div class="vcard" data-zh="${esc(w.zh)}">${IMG[w.zh] ? `<img src="img/${IMG[w.zh]}.jpg" alt="" loading="lazy">` : ''}<div class="zh">${esc(w.zh)}</div><div class="py">${esc(w.py)}</div><div class="vi">${esc(w.vi)}</div><span class="tag">Bài ${w.lesson}</span></div>`).join('')}</div>
       <div class="grammar"><h3>📐 ${esc(L.grammar.title)}</h3><p>${esc(L.grammar.vi)}</p>${L.grammar.ex.map((e, i) => `<div class="ex"><button class="spk" data-ex="${i}">🔊</button><div><div class="zh">${esc(e.zh)}</div><div class="q-py">${esc(e.py)}</div><div class="q-vi">${esc(e.vi)}</div></div></div>`).join('')}</div>
       <div class="row" style="justify-content:space-between;margin-top:14px"><button class="white" id="back">← Xem lại hội thoại</button>
       <button class="green" id="go">⚔️ Bắt đầu thử thách (${G.tasks.length} câu · ${G.lives} ❤️)</button></div></div></div>`;
@@ -249,11 +276,14 @@
       listen: () => { const w = pickW(used); used.push(w.zh); return { t: 'listen', w, options: shuffle([w, ...distinct(w, pool.length > 4 ? pool : allLesson, 3)]) }; },
       meaning: () => { const w = pickW(used); used.push(w.zh); return { t: 'meaning', w, options: shuffle([w, ...distinct(w, allLesson, 3)]) }; },
       tone: () => { const w = pickW(used.concat(pool.filter(x => !/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/.test(x.py)).map(x => x.zh))); used.push(w.zh); return { t: 'tone', w, options: shuffle([w.py, ...toneVariants(w.py)]) }; },
+      see: () => { const c = pool.filter(w => IMG[w.zh] && !used.includes(w.zh)); if (!c.length) return null; const w = sample(c, 1)[0]; used.push(w.zh);
+        return { t: 'see', w, options: shuffle([w, ...sample(allLesson.filter(x => x.zh !== w.zh && IMG[x.zh] !== IMG[w.zh] && x.vi !== w.vi), 2)]) }; },
       type: () => { const c = pool.filter(w => w.zh.length >= 2 && !used.includes(w.zh)); const w = c.length ? sample(c, 1)[0] : pickW(used); used.push(w.zh); return { t: 'type', w }; }
     };
     const autos = ['match', 'listen', 'meaning', 'tone'];
     const out = [];
     custom.forEach((c, i) => { out.push(c); if (autos[i]) out.push(mk[autos[i]]()); });
+    const see = mk.see(); if (see) out.splice(Math.min(out.length, 5), 0, see);
     out.push(mk.type()); out.push(speak);
     return out;
   }
@@ -276,7 +306,7 @@
   // --- Phần 3: Thử thách ---
   function challenge() {
     const L = G.L;
-    $app.innerHTML = hud(`<span class="stat hearts" id="hearts"></span><span class="stat" id="score"></span><span class="stat" id="combo"></span><span class="stat timer" id="timer" style="display:none"></span>`) +
+    $app.innerHTML = hud(`<span class="stat">⚔️ 3/3</span><span class="stat hearts" id="hearts"></span><span class="stat" id="score"></span><span class="stat" id="combo"></span><span class="stat timer" id="timer" style="display:none"></span>`) +
       `<div class="wrap"><div class="progress"><div id="prog"></div></div>${stageHtml(L)}<div class="panel" id="panel"></div></div>`;
     bindQuit();
     const st = document.getElementById('stage');
@@ -353,7 +383,7 @@
   function bindSay(p) { p.querySelectorAll('[data-say]').forEach(b => b.onclick = () => Sound.speak(b.dataset.say)); }
   const fullLine = (zh, py, vi) => `<span class="zh" style="font-size:20px">${esc(zh)}</span> ${speakBtn(zh)}<div class="q-py">${esc(py || '')}</div><div class="q-vi">${esc(vi || '')}</div>`;
   const KIND = { scene: '🎬 Hành động · 行动', fill: '✏️ Điền vào chỗ trống · 填空', order: '🧩 Sắp xếp câu · 排序', dialog: '💬 Đối đáp · 对话', mcq: '📝 Trắc nghiệm · 选择', pic: '🖼️ Nhìn tranh · 看图',
-    char: '🖌️ Nhận mặt chữ · 认字', speak: '🎤 Luyện nói · 说', match: '🔗 Nối từ · 连线', listen: '👂 Nghe chọn chữ · 听', meaning: '📖 Hiểu nghĩa · 词义', tone: '🎵 Thanh điệu · 声调', type: '⌨️ Gõ pinyin · 拼音' };
+    char: '🖌️ Nhận mặt chữ · 认字', speak: '🎤 Luyện nói · 说', match: '🔗 Nối từ · 连线', listen: '👂 Nghe chọn chữ · 听', see: '🖼️ Nhìn tranh đoán từ · 看图', meaning: '📖 Hiểu nghĩa · 词义', tone: '🎵 Thanh điệu · 声调', type: '⌨️ Gõ pinyin · 拼音' };
 
   function optButtons(p, items, isRight, onPick) {
     const box = document.createElement('div'); box.className = 'opts'; p.appendChild(box);
@@ -372,7 +402,7 @@
       const drawPrompt = () => {
         const s = task.steps[step];
         p.innerHTML = `<div class="q-kind">${KIND.scene} ${task.steps.length > 1 ? `(${step + 1}/${task.steps.length})` : ''}</div>
-          <div class="q-sub">Nghe lệnh và <b>bấm vào đúng đồ vật/người trong khung cảnh</b> để nhân vật của bạn hành động!</div>
+          <div class="q-sub">👆 Nghe lệnh rồi bấm vào đúng đồ vật trong tranh</div>
           <div class="q-main">${S.diffKey === 'hard' ? '<span style="opacity:.35">？？？</span>' : esc(s.zh)} ${speakBtn(s.zh, 'Nghe lệnh')}</div>${S.diffKey !== 'hard' ? pyHtml(s.py) : ''}${viHtml(s.vi)}`;
         bindSay(p); Sound.speak(s.zh);
       };
@@ -400,7 +430,7 @@
     },
     fill(task, p) {
       const parts = task.zh.split('___');
-      p.innerHTML = `<div class="q-kind">${KIND.fill}</div><div class="q-main">${esc(parts[0])}<span class="blank" id="blank">？</span>${esc(parts[1] || '')}</div>${viHtml(task.vi)}`;
+      p.innerHTML = `<div class="q-kind">${KIND.fill}</div>${task.img ? `<img class="qimg small" src="img/${task.img}.jpg" alt="">` : ''}<div class="q-main">${esc(parts[0])}<span class="blank" id="blank">？</span>${esc(parts[1] || '')}</div>${viHtml(task.vi)}`;
       const done = () => { document.getElementById('blank').textContent = task.answer; Sound.speak(task.zh.replace('___', task.answer)); };
       const info = fullLine(task.zh.replace('___', task.answer), task.py, task.vi);
       optButtons(p, task.options.map(o => ({ html: `<span class="zh">${esc(o)}</span>${S.showPy && word(o).py ? `<small>${esc(word(o).py)}</small>` : ''}` })), i => task.options[i] === task.answer,
@@ -411,7 +441,7 @@
     order(task, p) {
       const tiles = shuffle(task.tiles.map((t, i) => ({ t, i })));
       let picked = [];
-      p.innerHTML = `<div class="q-kind">${KIND.order}</div><div class="q-sub">Bấm các ô chữ theo đúng thứ tự để tạo câu: <i>${esc(task.vi)}</i></div>
+      p.innerHTML = `<div class="q-kind">${KIND.order}</div><div class="q-sub">Xếp thành câu: <i>${esc(task.vi)}</i></div>
         <div class="tiles answer" id="ans"></div><div class="tiles" id="pool"></div>
         <div class="row" style="justify-content:flex-end"><button class="white" id="clr">↺ Làm lại</button><button id="chk" disabled>Kiểm tra</button></div>`;
       const draw = () => {
@@ -457,7 +487,7 @@
       startTimer(() => wrong(p, `Hết giờ! Đáp án: <b class="zh">${esc(ans)}</b>`));
     },
     pic(task, p) {
-      p.innerHTML = `<div class="q-kind">${KIND.pic}</div><div style="font-size:56px;text-align:center;background:#fff3dc;border-radius:16px;padding:10px">${task.pic}</div><div class="q-sub">${esc(task.q)}</div>`;
+      p.innerHTML = `<div class="q-kind">${KIND.pic}</div>${task.img ? `<img class="qimg" src="img/${task.img}.jpg" alt="">` : `<div style="font-size:56px;text-align:center;background:#fff3dc;border-radius:16px;padding:10px">${task.pic}</div>`}<div class="q-sub">${esc(task.q)}</div>`;
       const ans = task.options[task.answer];
       optButtons(p, task.options.map(o => ({ html: `<span class="zh" style="font-size:19px">${esc(o)}</span>` })), i => i === task.answer, ok => { Sound.speak(ans); ok ? correct(p, null) : wrong(p, fullLine(ans, task.py, '')); bindSay(p); });
       shuffleOpts(p);
@@ -470,7 +500,7 @@
       startTimer(() => wrong(p, `Hết giờ! Chữ đúng là <b class="zh">${esc(task.answer)}</b>`));
     },
     match(task, p) {
-      p.innerHTML = `<div class="q-kind">${KIND.match}</div><div class="q-sub">Bấm một từ tiếng Trung rồi bấm nghĩa tiếng Việt tương ứng. Nối sai sẽ mất mạng!</div><div class="match"><div id="L" style="display:grid;gap:8px"></div><div id="R" style="display:grid;gap:8px"></div></div>`;
+      p.innerHTML = `<div class="q-kind">${KIND.match}</div><div class="q-sub">Bấm chữ Hán, rồi bấm nghĩa của nó</div><div class="match"><div id="L" style="display:grid;gap:8px"></div><div id="R" style="display:grid;gap:8px"></div></div>`;
       const left = shuffle(task.pairs), right = shuffle(task.pairs);
       document.getElementById('L').innerHTML = left.map(w => `<button class="opt" data-z="${esc(w.zh)}"><span class="zh">${esc(w.zh)}</span>${S.showPy ? `<small>${esc(w.py)}</small>` : ''}</button>`).join('');
       document.getElementById('R').innerHTML = right.map(w => `<button class="opt" data-v="${esc(w.zh)}">${esc(w.vi)}</button>`).join('');
@@ -495,6 +525,11 @@
       shuffleOpts(p);
       startTimer(() => { wrong(p, 'Hết giờ! ' + fullLine(task.w.zh, task.w.py, task.w.vi)); bindSay(p); });
     },
+    see(task, p) {
+      p.innerHTML = `<div class="q-kind">${KIND.see}</div><img class="qimg" src="img/${IMG[task.w.zh]}.jpg" alt=""><div class="q-sub">Bức tranh này nói về từ nào?</div>`;
+      optButtons(p, task.options.map(o => ({ html: `<span class="zh">${esc(o.zh)}</span>${S.showPy ? `<small>${esc(o.py)}</small>` : ''}` })), i => task.options[i].zh === task.w.zh, ok => { Sound.speak(task.w.zh); ok ? correct(p, null) : wrong(p, `${esc(task.w.zh)} (${esc(task.w.py)}) = <b>${esc(task.w.vi)}</b>`); });
+      startTimer(() => wrong(p, `Hết giờ! Đáp án: ${esc(task.w.zh)}`));
+    },
     meaning(task, p) {
       p.innerHTML = `<div class="q-kind">${KIND.meaning}</div><div class="q-main" style="text-align:center;font-size:48px">${esc(task.w.zh)} ${speakBtn(task.w.zh)}</div>${pyHtml(task.w.py)}<div class="q-sub">Từ này nghĩa là gì?</div>`;
       bindSay(p);
@@ -508,7 +543,7 @@
       startTimer(() => wrong(p, `Hết giờ! Đúng là ${esc(task.w.py)}`));
     },
     type(task, p) {
-      p.innerHTML = `<div class="q-kind">${KIND.type}</div><div class="q-main" style="text-align:center;font-size:48px">${esc(task.w.zh)} ${speakBtn(task.w.zh)}</div><div class="q-sub">Gõ pinyin của từ này (không cần dấu thanh, viết liền). Nghĩa: <i>${esc(task.w.vi)}</i></div>
+      p.innerHTML = `<div class="q-kind">${KIND.type}</div><div class="q-main" style="text-align:center;font-size:48px">${esc(task.w.zh)} ${speakBtn(task.w.zh)}</div><div class="q-sub">Gõ pinyin, không cần dấu (${esc(task.w.vi)})</div>
         <div class="row"><input class="typein" id="ti" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="vd: huoche"><button id="ok">Kiểm tra</button></div>${S.diffKey === 'easy' ? `<p class="note">Gợi ý: bắt đầu bằng "${esc(stripTone(task.w.py).slice(0, 2))}…"</p>` : ''}`;
       bindSay(p);
       const ti = document.getElementById('ti'); ti.focus();
@@ -518,7 +553,7 @@
       startTimer(() => { ti.disabled = true; wrong(p, `Hết giờ! Đáp án: <b>${esc(task.w.py)}</b>`); });
     },
     speak(task, p) {
-      p.innerHTML = `<div class="q-kind">${KIND.speak}</div><div class="q-sub">Nghe mẫu rồi đọc to câu này. Nhân vật của bạn sẽ nói theo!</div>
+      p.innerHTML = `<div class="q-kind">${KIND.speak}</div><div class="q-sub">Nghe mẫu rồi đọc to</div>
         <div class="q-main">${esc(task.zh)} ${speakBtn(task.zh, 'Nghe mẫu')}</div><div class="q-py">${esc(task.py)}</div><div class="q-vi">${esc(task.vi)}</div>
         <div class="row" style="margin-top:12px">${Sound.canListen ? '<button class="mic" id="mic">🎤 Bấm và đọc</button>' : ''}<button class="white" id="self">${Sound.canListen ? 'Không dùng micro được? Tự đọc to rồi bấm đây' : '✔ Tôi đã đọc to 3 lần'}</button></div><div id="heard" class="note" style="margin-top:8px"></div>
         ${Sound.canListen ? '' : '<p class="note">Trình duyệt này chưa hỗ trợ nhận dạng giọng nói (nên dùng Chrome hoặc Edge). Bạn hãy nghe mẫu và tự đọc to 3 lần nhé.</p>'}`;
