@@ -1,0 +1,12 @@
+{
+  "title": "Tết Việt – Hành trình Hán ngữ (Bài 14–15)",
+  "short": "Tết Bài 14–15",
+  "subtitle": "过越南春节",
+  "description": "Hoá thân nhân vật, vượt 10 ải Tết cổ truyền để học từ vựng và ngữ pháp Bài 14 & 15 (HSK1).",
+  "levels": 10,
+  "order": 1,
+  "maxScorePerLevel": 8000,
+  "tags": ["HSK1", "Bài 14", "Bài 15"],
+  "cover": { "emoji": "🧧🏮🌸", "bg": "linear-gradient(135deg,#b3122b,#e2452b 55%,#f5b700)" },
+  "levelNames": ["Chuyến tàu về quê", "Ra sân bay đón anh", "Dọn dẹp nhà cửa", "Tiễn ông Công ông Táo", "Đi chợ Tết", "Gói bánh chưng", "Xin chữ ông đồ", "Trang trí nhà", "Đêm giao thừa", "Mùng Một chúc Tết"]
+}
