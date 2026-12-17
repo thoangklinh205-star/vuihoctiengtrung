@@ -1,0 +1,11 @@
+{
+  "name": "hanyu-portal",
+  "version": "1.0.0",
+  "description": "Cổng trò chơi học tiếng Trung (Vườn Hán Ngữ) – máy chủ cho giáo viên và học viên",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "optionalDependencies": { "pg": "^8.13.0" },
+  "license": "UNLICENSED",
+  "private": true
+}
