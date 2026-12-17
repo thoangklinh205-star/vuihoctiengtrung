@@ -7,8 +7,28 @@
     normal: { name: 'Vừa', lives: 3, mult: 1.5, timer: 0, py: 'tap', vi: false },
     hard: { name: 'Khó', lives: 2, mult: 2, timer: 30, py: 'hide', vi: false }
   };
-  const NPC = { '妈妈': '👩', '爸爸': '👨', '奶奶': '👵', '爷爷': '👴', '哥哥': '🧑', '姐姐': '👧', '阿姨': '👩‍🦰', '老先生': '🧓', '叔叔': '🧔', '姑姑': '👩',
-    '白家月': '👱‍♀️', '安妮': '👩‍🦱', '王老师': '👩‍🏫', '李文': '🧑‍🎓', '朋友': '🧑', '王一飞': '👩‍🏫' };
+  // Nhân vật phụ vẽ cùng phong cách với nhân vật chính
+  const NPC_CFG = {
+    '妈妈': { gender: 'f', skin: 1, face: 'oval', hair: 'bun', hairColor: 1, eyes: 'smile', mouth: 'smile', outfit: 'aodai', outfitColor: 3, headAcc: 'none', faceAcc: 'blush', handAcc: 'none' },
+    '爸爸': { gender: 'm', skin: 2, face: 'square', hair: 'side', hairColor: 0, eyes: 'round', mouth: 'grin', outfit: 'modern', outfitColor: 2, headAcc: 'none', faceAcc: 'none', handAcc: 'none' },
+    '奶奶': { gender: 'f', skin: 2, face: 'round', hair: 'bun', hairColor: 5, eyes: 'smile', mouth: 'smile', outfit: 'baba', outfitColor: 5, headAcc: 'khanvan', faceAcc: 'glasses', handAcc: 'quat' },
+    '爷爷': { gender: 'm', skin: 2, face: 'oval', hair: 'buzz', hairColor: 5, eyes: 'smile', mouth: 'smile', outfit: 'gam', outfitColor: 7, headAcc: 'khandong', faceAcc: 'mustache', handAcc: 'none' },
+    '哥哥': { gender: 'm', skin: 1, face: 'oval', hair: 'spiky', hairColor: 1, eyes: 'big', mouth: 'grin', outfit: 'hoodie', outfitColor: 4, headAcc: 'none', faceAcc: 'none', handAcc: 'none' },
+    '姐姐': { gender: 'f', skin: 0, face: 'heart', hair: 'ponytail', hairColor: 2, eyes: 'big', mouth: 'grin', outfit: 'modern', outfitColor: 3, headAcc: 'bow', faceAcc: 'blush', handAcc: 'none' },
+    '阿姨': { gender: 'f', skin: 2, face: 'round', hair: 'bob', hairColor: 1, eyes: 'smile', mouth: 'grin', outfit: 'baba', outfitColor: 1, headAcc: 'nonla', faceAcc: 'blush', handAcc: 'none' },
+    '老先生': { gender: 'm', skin: 2, face: 'oval', hair: 'topknot', hairColor: 5, eyes: 'smile', mouth: 'smile', outfit: 'gam', outfitColor: 5, headAcc: 'khandong', faceAcc: 'mustache', handAcc: 'quat' },
+    '叔叔': { gender: 'm', skin: 3, face: 'square', hair: 'short', hairColor: 0, eyes: 'round', mouth: 'grin', outfit: 'baba', outfitColor: 4, headAcc: 'none', faceAcc: 'mustache', handAcc: 'none' },
+    '姑姑': { gender: 'f', skin: 1, face: 'oval', hair: 'wavy', hairColor: 2, eyes: 'almond', mouth: 'smile', outfit: 'aodai', outfitColor: 1, headAcc: 'hoamai', faceAcc: 'none', handAcc: 'none' },
+    '白家月': { gender: 'f', skin: 0, face: 'heart', hair: 'twinbuns', hairColor: 0, eyes: 'big', mouth: 'small', outfit: 'modern', outfitColor: 5, headAcc: 'none', faceAcc: 'blush', handAcc: 'none' },
+    '安妮': { gender: 'f', skin: 0, face: 'oval', hair: 'curly', hairColor: 3, eyes: 'round', mouth: 'grin', outfit: 'hoodie', outfitColor: 1, headAcc: 'headband', faceAcc: 'freckles', handAcc: 'none' },
+    '王老师': { gender: 'f', skin: 1, face: 'oval', hair: 'bob', hairColor: 0, eyes: 'almond', mouth: 'smile', outfit: 'aodai', outfitColor: 7, headAcc: 'none', faceAcc: 'glasses', handAcc: 'none' },
+    '李文': { gender: 'm', skin: 1, face: 'round', hair: 'curly', hairColor: 1, eyes: 'round', mouth: 'grin', outfit: 'modern', outfitColor: 0, headAcc: 'none', faceAcc: 'glasses', handAcc: 'none' },
+    '朋友': { gender: 'm', skin: 2, face: 'round', hair: 'spiky', hairColor: 0, eyes: 'big', mouth: 'teeth', outfit: 'hoodie', outfitColor: 2, headAcc: 'none', faceAcc: 'none', handAcc: 'none' },
+    '王一飞': { gender: 'm', skin: 1, face: 'oval', hair: 'side', hairColor: 0, eyes: 'round', mouth: 'smile', outfit: 'modern', outfitColor: 7, headAcc: 'none', faceAcc: 'glasses', handAcc: 'none' }
+  };
+  const npcCfg = who => Object.assign({ artStyle: (S.avatar && S.avatar.artStyle) || 'chibi' }, NPC_CFG[who] || NPC_CFG['朋友']);
+  const npcSvg = (who, head) => Avatar.render(npcCfg(who), { head: !!head });
+  const NPC = new Proxy({}, { get: (_, who) => npcSvg(who, true) });
   const S = { state: null, avatar: null, diffKey: 'easy', showPy: true, showVi: true };
 
   // ---------- tiện ích ----------
@@ -84,7 +104,7 @@
       <div class="panel cr-panel"><div class="gtabs" id="gtabs"></div><div id="choices"></div></div></div></div>`;
     const pv = () => {
       const el = document.getElementById('pv'); el.innerHTML = Avatar.render(cfg);
-      document.getElementById('pvpet').textContent = Avatar.pet(cfg);
+      document.getElementById('pvpet').innerHTML = Avatar.pet(cfg);
       el.animate([{ transform: 'scale(.96)' }, { transform: 'scale(1)' }], 200);
       document.body.classList.toggle('dongho', cfg.artStyle === 'dongho');
     };
@@ -99,7 +119,7 @@
         const list = cat === 'skin' ? (cfg.artStyle === 'dongho' ? Avatar.DH_SKIN : Avatar.SKINS) : cat === 'hairColor' ? Avatar.HAIR_COLORS : (cfg.artStyle === 'dongho' ? Avatar.DH_OUTFIT : Avatar.OUTFIT_COLORS);
         h += `<div class="row">${list.map((c, i) => `<div class="swatch ${cfg[cat] === i ? 'on' : ''}" data-c="${cat}" data-v="${i}" style="background:${c}"></div>`).join('')}</div>` + (cat === 'hairColor' && cfg.artStyle === 'dongho' ? '<p class="note">Tranh Đông Hồ luôn vẽ tóc đen.</p>' : '');
       } else if (cat === 'pet') {
-        h += `<div class="choices">${Avatar.OPTIONS.pet.map(([k, v, z]) => `<div class="choice ${(cfg.pet || 'none') === k ? 'on' : ''}" data-c="pet" data-v="${k}"><div class="petbig">${Avatar.PETS[k] || '🚫'}</div>${v}<span class="zh">${z}</span></div>`).join('')}</div>`;
+        h += `<div class="choices">${Avatar.OPTIONS.pet.map(([k, v, z]) => `<div class="choice ${(cfg.pet || 'none') === k ? 'on' : ''}" data-c="pet" data-v="${k}"><div class="petbig">${k === 'none' ? '🚫' : Avatar.petSvg(k, { style: cfg.artStyle })}</div>${v}<span class="zh">${z}</span></div>`).join('')}</div>`;
       } else {
         h += `<div class="choices">${Avatar.OPTIONS[cat].map(([k, v, z]) => `<div class="choice ${cfg[cat] === k ? 'on' : ''}" data-c="${cat}" data-v="${k}">${Avatar.render(Object.assign({}, cfg, cat === 'gender' ? Object.assign({}, Avatar.DEFAULTS[k], { artStyle: cfg.artStyle, skin: cfg.skin }) : { [cat]: k }), { head: headOnly })}${v}<span class="zh">${z}</span></div>`).join('')}</div>`;
       }
@@ -214,7 +234,7 @@
     bindQuit();
     const npcs = [...new Set(L.dialogue.filter(d => !d.me).map(d => d.who))];
     const st = document.getElementById('stage');
-    npcs.forEach((w, i) => { const n = document.createElement('div'); n.className = 'npc'; n.dataset.who = w; n.style.left = (72 + i * 13) + '%'; n.textContent = NPC[w] || '🙂'; st.appendChild(n); });
+    npcs.forEach((w, i) => { const n = document.createElement('div'); n.className = 'npc'; n.dataset.who = w; n.style.left = (npcs.length > 2 ? 60 + i * (32 / (npcs.length - 1)) : 72 + i * 14) + '%'; n.innerHTML = npcSvg(w); st.appendChild(n); });
     walkTo(36);
     const face = d => d.me ? avSvg({ head: true }) : (NPC[d.who] || '🙂');
     const show = (i, speak) => {
@@ -224,7 +244,7 @@
       document.getElementById('dots').innerHTML = L.dialogue.map((_, j) => `<span class="${j === k ? 'on' : j < k ? 'done' : ''}"></span>`).join('');
       document.querySelectorAll('.npc').forEach(n => n.classList.toggle('talk', !d.me && n.dataset.who === d.who));
       const b = `<div class="zh">${esc(d.zh)}</div>${S.showPy ? `<div class="py">${esc(d.py)}</div>` : ''}`;
-      if (d.me) { anim('jump'); say(b, 'left', 26); } else { const idx = npcs.indexOf(d.who); say(b, 'right', Math.max(2, 22 - idx * 13)); }
+      if (d.me) { anim('jump'); say(b, 'left', 26); } else { const idx = npcs.indexOf(d.who); const lx = npcs.length > 2 ? 60 + idx * (32 / (npcs.length - 1)) : 72 + idx * 14; say(b, 'right', Math.max(2, 100 - lx - 6)); }
       document.getElementById('nextl').textContent = k === L.dialogue.length - 1 ? 'Nghe lại ↺' : 'Tiếp ▶';
       document.getElementById('next').classList.toggle('pulse', k === L.dialogue.length - 1);
       if (speak) Sound.speak(d.zh);
@@ -311,7 +331,7 @@
     bindQuit();
     const st = document.getElementById('stage');
     const npc = L.dialogue.find(d => !d.me);
-    if (npc) { const n = document.createElement('div'); n.className = 'npc'; n.style.left = '88%'; n.textContent = NPC[npc.who] || '🙂'; st.appendChild(n); }
+    if (npc) { const n = document.createElement('div'); n.className = 'npc'; n.style.left = '88%'; n.innerHTML = npcSvg(npc.who); st.appendChild(n); }
     meEl().style.left = '12%';
     updHud(); nextTask();
   }

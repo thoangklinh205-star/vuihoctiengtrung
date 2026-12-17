@@ -206,6 +206,57 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" class="avatar-svg ${dh ? 'av-dh' : ''} ${opts.cls || ''}">${inner}</svg>`;
   }
 
+
+  // Thú cưng vẽ cùng phong cách với nhân vật (viewBox 0 0 120 110)
+  function petSvg(k, opts) {
+    opts = opts || {};
+    if (!k || k === 'none' || !PETS[k]) return '';
+    const dh = opts.style === 'dongho'; if (dh) injectDhCss();
+    const P = {
+      cat: { b: '#f6a94a', d: '#d9822b', ear: 'tri', stripes: true, muzzle: '#fff3e0' },
+      dog: { b: '#d9a066', d: '#a8703f', ear: 'flop', muzzle: '#fff3e0', collar: true },
+      goat: { b: '#f4efe6', d: '#cfc6b6', ear: 'side', horns: true, beard: true, muzzle: '#fff' },
+      rabbit: { b: '#ffffff', d: '#e6dede', ear: 'long', muzzle: '#fff', inner: '#ffb3c1' },
+      chick: { b: '#ffd93b', d: '#f0b400', ear: 'none', beak: true },
+      panda: { b: '#ffffff', d: '#222', ear: 'round', patches: true, muzzle: '#fff' }
+    }[k];
+    const o = dh ? '#1b1410' : shade(P.d, -20);
+    const sw = dh ? 2.4 : 2;
+    let ears = '';
+    if (P.ear === 'tri') ears = `<path d="M34,36 L30,8 L54,26 Z M86,36 L90,8 L66,26 Z" fill="${P.b}" stroke="${o}" stroke-width="${sw}"/><path d="M36,30 L34,15 L48,26 Z M84,30 L86,15 L72,26 Z" fill="#ffb3a7"/>`;
+    if (P.ear === 'flop') ears = `<path d="M30,30 C14,30 12,62 26,66 C34,60 38,44 40,32 Z M90,30 C106,30 108,62 94,66 C86,60 82,44 80,32 Z" fill="${P.d}" stroke="${o}" stroke-width="${sw}"/>`;
+    if (P.ear === 'side') ears = `<ellipse cx="24" cy="40" rx="14" ry="6" transform="rotate(-20 24 40)" fill="${P.b}" stroke="${o}" stroke-width="${sw}"/><ellipse cx="96" cy="40" rx="14" ry="6" transform="rotate(20 96 40)" fill="${P.b}" stroke="${o}" stroke-width="${sw}"/>`;
+    if (P.ear === 'long') ears = `<ellipse cx="46" cy="10" rx="9" ry="24" fill="${P.b}" stroke="${o}" stroke-width="${sw}"/><ellipse cx="74" cy="10" rx="9" ry="24" fill="${P.b}" stroke="${o}" stroke-width="${sw}"/><ellipse cx="46" cy="12" rx="4" ry="16" fill="${P.inner}"/><ellipse cx="74" cy="12" rx="4" ry="16" fill="${P.inner}"/>`;
+    if (P.ear === 'round') ears = `<circle cx="34" cy="22" r="11" fill="#222"/><circle cx="86" cy="22" r="11" fill="#222"/>`;
+    const horns = P.horns ? `<path d="M44,20 C40,4 50,0 54,14 M76,20 C80,4 70,0 66,14" stroke="#a88a5a" stroke-width="6" fill="none" stroke-linecap="round"/>` : '';
+    const tail = k === 'cat' ? `<path d="M88,86 C112,84 112,58 100,56" stroke="${P.b}" stroke-width="9" fill="none" stroke-linecap="round"/>`
+      : k === 'dog' ? `<path d="M88,82 C104,76 104,62 98,58" stroke="${P.d}" stroke-width="8" fill="none" stroke-linecap="round"/>`
+      : k === 'rabbit' || k === 'goat' ? `<circle cx="92" cy="84" r="7" fill="${P.b}" stroke="${o}" stroke-width="${sw}"/>` : '';
+    const body = k === 'chick' ? '' : `<ellipse cx="60" cy="86" rx="30" ry="19" fill="${P.b}" stroke="${o}" stroke-width="${sw}"/>` +
+      (P.patches ? `<path d="M32,82 Q60,70 88,82 L86,94 Q60,84 34,94 Z" fill="#222"/>` : '') +
+      `<ellipse cx="46" cy="102" rx="8" ry="5" fill="${P.patches ? '#222' : P.b}" stroke="${o}" stroke-width="${sw}"/><ellipse cx="74" cy="102" rx="8" ry="5" fill="${P.patches ? '#222' : P.b}" stroke="${o}" stroke-width="${sw}"/>`;
+    const head = k === 'chick'
+      ? `<ellipse cx="60" cy="62" rx="38" ry="40" fill="${P.b}" stroke="${o}" stroke-width="${sw}"/><path d="M56,24 Q60,12 64,24 Q70,14 70,26" fill="${P.b}" stroke="${o}" stroke-width="${sw}"/><path d="M24,66 Q12,58 18,80 Z M96,66 Q108,58 102,80 Z" fill="${P.d}"/><path d="M48,100 v8 M72,100 v8" stroke="#f08a00" stroke-width="4" stroke-linecap="round"/>`
+      : `<ellipse cx="60" cy="46" rx="34" ry="30" fill="${P.b}" stroke="${o}" stroke-width="${sw}"/>`;
+    const stripes = P.stripes ? `<path d="M54,18 v8 M60,17 v9 M66,18 v8" stroke="${P.d}" stroke-width="3" stroke-linecap="round"/>` : '';
+    const patches = P.patches ? `<ellipse cx="45" cy="46" rx="9" ry="11" transform="rotate(25 45 46)" fill="#222"/><ellipse cx="75" cy="46" rx="9" ry="11" transform="rotate(-25 75 46)" fill="#222"/>` : '';
+    const ey = k === 'chick' ? 56 : 46;
+    const eyes = `<g class="nl"><circle cx="46" cy="${ey}" r="4.6" fill="${P.patches ? '#fff' : '#2a1a12'}"/><circle cx="74" cy="${ey}" r="4.6" fill="${P.patches ? '#fff' : '#2a1a12'}"/>` +
+      (P.patches ? `<circle cx="46" cy="${ey}" r="2.8" fill="#2a1a12"/><circle cx="74" cy="${ey}" r="2.8" fill="#2a1a12"/>` : '') +
+      `<circle cx="47.5" cy="${ey - 1.5}" r="1.5" fill="#fff"/><circle cx="75.5" cy="${ey - 1.5}" r="1.5" fill="#fff"/></g>`;
+    const face = k === 'chick'
+      ? `<path d="M53,66 L67,66 L60,76 Z" fill="#f08a00" stroke="${o}" stroke-width="1.5"/>`
+      : (P.muzzle ? `<ellipse cx="60" cy="60" rx="13" ry="9" fill="${P.muzzle}"/>` : '') +
+        `<ellipse class="nl" cx="60" cy="55" rx="${k === 'dog' ? 5 : 3.5}" ry="${k === 'dog' ? 3.6 : 2.6}" fill="${k === 'rabbit' || k === 'cat' ? '#f28b9b' : '#2a1a12'}"/>` +
+        `<path d="M54,61 Q57,65 60,61 Q63,65 66,61" stroke="#5a3520" stroke-width="1.8" fill="none" stroke-linecap="round" class="nl"/>` +
+        (k === 'cat' ? `<path class="nl" d="M30,56 L44,58 M30,62 L44,61 M90,56 L76,58 M90,62 L76,61" stroke="#5a3520" stroke-width="1.2"/>` : '') +
+        (k === 'dog' ? `<path d="M58,64 Q60,72 64,66 Z" fill="#f2707e" class="nl"/>` : '');
+    const beard = P.beard ? `<path d="M56,72 Q60,88 64,72 Z" fill="${P.b}" stroke="${o}" stroke-width="1.5"/>` : '';
+    const blush = `<g class="nl"><ellipse cx="38" cy="${ey + 10}" rx="5" ry="3" fill="#ff8a9a" opacity=".55"/><ellipse cx="82" cy="${ey + 10}" rx="5" ry="3" fill="#ff8a9a" opacity=".55"/></g>`;
+    const collar = P.collar ? `<path d="M38,72 Q60,82 82,72" stroke="#d7263d" stroke-width="5" fill="none"/><circle cx="60" cy="79" r="4" fill="#f5c542"/>` : `<path d="M44,74 Q60,80 76,74" stroke="#d7263d" stroke-width="4" fill="none" class="nl"/><circle cx="60" cy="79" r="3.5" fill="#f5c542"/>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -16 120 128" class="pet-svg ${dh ? 'av-dh' : ''}"><ellipse class="nl" cx="60" cy="108" rx="34" ry="4" fill="rgba(0,0,0,.15)"/>${tail}${body}${ears}${horns}${head}${stripes}${patches}${eyes}${face}${beard}${blush}${k === 'chick' ? '' : collar}</svg>`;
+  }
+
   function randomize(gender) {
     const pick = a => a[Math.floor(Math.random() * a.length)][0];
     const g = gender || pick(OPTIONS.gender);
@@ -215,5 +266,5 @@
       faceAcc: pick(OPTIONS.faceAcc), handAcc: pick(OPTIONS.handAcc), pet: pick(OPTIONS.pet) };
   }
 
-  global.Avatar = { PETS, pet: c => (c && PETS[c.pet]) || '', render, DH_OUTFIT, DH_SKIN, randomize, OPTIONS, DEFAULTS, SKINS, HAIR_COLORS, OUTFIT_COLORS };
+  global.Avatar = { PETS, petSvg, pet: c => (c && c.pet && c.pet !== 'none') ? petSvg(c.pet, { style: c.artStyle }) : '', render, DH_OUTFIT, DH_SKIN, randomize, OPTIONS, DEFAULTS, SKINS, HAIR_COLORS, OUTFIT_COLORS };
 })(typeof window !== 'undefined' ? window : globalThis);

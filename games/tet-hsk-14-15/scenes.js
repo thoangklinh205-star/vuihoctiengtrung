@@ -28,8 +28,45 @@
       `<path d="M0,250 Q250,210 500,240 T1000,230 L1000,500 L0,500 Z" fill="#7cb36a"/>` +
       `<path class="bg" d="M0,330 Q250,300 500,330 T1000,320 L1000,500 L0,500 Z" fill="#5aa9d6"/>${[0, 1, 2, 3].map(i => `<path d="M${80 + i * 240},${380 + (i % 2) * 40} q20,-10 40,0 t40,0" stroke="#d6f0ff" stroke-width="4" fill="none"/>`).join('')}` +
       `<g transform="translate(120,180)"><rect x="0" y="40" width="120" height="70" fill="#8f3b2b"/><rect x="10" y="20" width="100" height="24" fill="#c8102e"/><text x="60" y="38" text-anchor="middle" fill="#f5c542" font-size="18" font-weight="bold">灶君</text><path d="M30,40 v-30 M60,40 v-36 M90,40 v-30" stroke="#999" stroke-width="3"/><circle cx="30" cy="10" r="3" fill="#ff6b00"/><circle cx="60" cy="4" r="3" fill="#ff6b00"/><circle cx="90" cy="10" r="3" fill="#ff6b00"/></g>`,
-    market: () => sky('#ffe2a8', '#fff6e0') + `<g>${[0, 1, 2, 3, 4].map(i => `<g transform="translate(${i * 200},120)"><path d="M0,40 L100,0 L200,40 Z" fill="${['#d7263d', '#f5b700', '#2e9d5b', '#d7263d', '#1e6fd9'][i]}"/><rect x="10" y="40" width="180" height="16" fill="#fff" opacity=".6"/><rect x="20" y="56" width="8" height="200" fill="#6b3b28"/><rect x="172" y="56" width="8" height="200" fill="#6b3b28"/></g>`).join('')}</g>` +
-      `<rect x="0" y="300" width="1000" height="60" fill="#b5885a"/><text x="500" y="100" text-anchor="middle" font-size="34" font-weight="bold" fill="#c8102e">年货市场 · CHỢ TẾT</text>` + ground('#e2c99a', 360) + lantern(40, 50, .8) + lantern(960, 50, .8),
+    market: () => {
+      // Sạp chợ Tết: mái bạt sọc có diềm, biển hiệu, hàng Tết bày trên quầy
+      const wm = (x, y) => `<g transform="translate(${x},${y})"><ellipse rx="22" ry="17" fill="#2e8b3e"/><path d="M-16,-10 Q-6,0 -16,10 M-4,-16 Q6,0 -4,16 M10,-13 Q18,0 10,13" stroke="#1d5e28" stroke-width="3" fill="none"/></g>`;
+      const wmCut = (x, y) => `<g transform="translate(${x},${y})"><path d="M-22,0 A22,17 0 0 0 22,0 Z" fill="#2e8b3e"/><path d="M-18,0 A18,13 0 0 0 18,0 Z" fill="#e8384f"/>${[-9, 0, 9].map(d => `<ellipse cx="${d}" cy="5" rx="1.4" ry="2.2" fill="#1b1410"/>`).join('')}</g>`;
+      const banh = (x, y) => `<g transform="translate(${x},${y})"><rect x="-17" y="-17" width="34" height="34" fill="#3f8f3a"/><path d="M-17,-5 h34 M-17,5 h34 M-5,-17 v34 M5,-17 v34" stroke="#e9d9a6" stroke-width="2.4"/></g>`;
+      const fruit = (x, y, c) => `<circle cx="${x}" cy="${y}" r="9" fill="${c}"/><circle cx="${x - 3}" cy="${y - 3}" r="2.5" fill="#fff" opacity=".5"/>`;
+      const kumquat = (x, y) => `<g transform="translate(${x},${y})"><path d="M-22,0 L22,0 L16,34 L-16,34 Z" fill="#b5462b"/><rect x="-24" y="-5" width="48" height="8" fill="#8f3b2b"/><path d="M0,0 V-30" stroke="#5a3520" stroke-width="4"/><ellipse cx="0" cy="-56" rx="38" ry="34" fill="#3d8b3d"/>${[[-20, -66], [4, -78], [22, -58], [-8, -48], [14, -40], [-26, -44], [26, -76], [-4, -62]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="5" fill="#ff9a1f"/>`).join('')}<rect x="10" y="-46" width="8" height="18" fill="#d7263d"/></g>`;
+      const peach = (x, y, c) => `<g transform="translate(${x},${y})"><path d="M-14,0 L14,0 L10,26 L-10,26 Z" fill="#2f6f9e"/><path d="M0,0 C-6,-30 -24,-44 -36,-62 M0,0 C4,-34 18,-52 30,-66 M-2,-20 C10,-30 6,-50 0,-74" stroke="#5a3520" stroke-width="3" fill="none"/>${[[-36, -62], [30, -66], [0, -74], [-22, -44], [16, -46], [6, -58], [-12, -56], [24, -54]].map(([a, b]) => blossom(a, b, c)).join('')}</g>`;
+      const scroll = (x, y, t) => `<g transform="translate(${x},${y})"><rect width="26" height="${t.length * 26 + 10}" fill="#c8102e" stroke="#f5c542" stroke-width="2"/>${[...t].map((ch, i) => `<text x="13" y="${24 + i * 26}" font-size="20" text-anchor="middle" fill="#f5c542" font-weight="bold">${ch}</text>`).join('')}</g>`;
+      const env = (x, y) => `<g transform="translate(${x},${y})"><rect width="20" height="28" rx="2" fill="#d7263d" stroke="#f5c542" stroke-width="1.5"/><circle cx="10" cy="12" r="5" fill="#f5c542"/></g>`;
+      const stall = (x, w, c1, c2, sign, goods) => {
+        const n = Math.round(w / 30), sw = w / n;
+        return `<g transform="translate(${x},0)">` +
+          `<rect x="8" y="150" width="10" height="200" fill="#6b3b28"/><rect x="${w - 18}" y="150" width="10" height="200" fill="#6b3b28"/>` +
+          `<rect x="6" y="150" width="${w - 12}" height="120" fill="#fff4dc" opacity=".55"/>` +
+          `<path d="M-10,150 L20,96 L${w - 20},96 L${w + 10},150 Z" fill="${c1}"/>` +
+          [...Array(n)].map((_, i) => i % 2 ? '' : `<path d="M${-10 + i * (w + 20) / n},150 L${20 + i * (w - 40) / n},96 L${20 + (i + 1) * (w - 40) / n},96 L${-10 + (i + 1) * (w + 20) / n},150 Z" fill="${c2}"/>`).join('') +
+          `<path d="M-10,150 ${[...Array(n)].map((_, i) => `q${(w + 20) / n / 2},22 ${(w + 20) / n},0`).join(' ')}" fill="${c1}"/>` +
+          [...Array(n)].map((_, i) => `<circle cx="${-10 + (i + .5) * (w + 20) / n}" cy="166" r="4" fill="#f5c542"/>`).join('') +
+          `<rect x="${w / 2 - 88}" y="70" width="176" height="34" rx="5" fill="#c8102e" stroke="#f5c542" stroke-width="3"/><text x="${w / 2}" y="94" text-anchor="middle" font-size="19" font-weight="bold" fill="#f5c542">${sign}</text>` +
+          `<rect x="0" y="282" width="${w}" height="16" fill="#a8673d"/><rect x="6" y="298" width="${w - 12}" height="52" fill="#c98b55"/><path d="M6,298 h${w - 12}" stroke="#7a4a2a" stroke-width="3"/>` +
+          `<rect x="${w / 2 - 34}" y="310" width="68" height="26" fill="#d7263d" stroke="#f5c542" stroke-width="2"/><text x="${w / 2}" y="330" text-anchor="middle" font-size="16" font-weight="bold" fill="#f5c542">${sign[0]}</text>` +
+          goods + `</g>`;
+      };
+      return sky('#ffe2a8', '#fff6e0') +
+        `<rect class="bg" y="330" width="1000" height="40" fill="#d8b98a"/>` +
+        stall(20, 220, '#d7263d', '#fff3e0', '水果 · Hoa quả',
+          wm(50, 270) + wm(92, 272) + wmCut(140, 272) + fruit(170, 268, '#ff9a1f') + fruit(186, 270, '#ff9a1f') + fruit(178, 256, '#ff9a1f') + fruit(204, 268, '#e8384f') +
+          `<path d="M40,170 q20,30 40,0 q20,30 40,0" stroke="#f5c542" stroke-width="3" fill="none"/>` + fruit(196, 250, '#ff9a1f') + fruit(160, 252, '#f2c230') + fruit(150, 238, '#f2c230')) +
+        stall(270, 220, '#f5b700', '#d7263d', '年货 · Bánh mứt',
+          banh(50, 262) + banh(86, 262) + banh(68, 228) + `<g transform="translate(140,240)"><ellipse cx="20" cy="30" rx="34" ry="10" fill="#c8102e"/><path d="M-14,30 Q-14,0 20,-4 Q54,0 54,30 Z" fill="#d7263d"/><text x="20" y="22" text-anchor="middle" font-size="18" fill="#f5c542" font-weight="bold">福</text></g>` +
+          [0, 1, 2, 3].map(i => env(20 + i * 30, 176)).join('')) +
+        stall(520, 220, '#2e9d5b', '#fff3e0', '花 · Hoa Tết',
+          peach(55, 256, '#f48fb1') + peach(165, 256, '#ffd21f') + `<g transform="translate(110,250)"><path d="M-12,0 L12,0 L9,20 L-9,20 Z" fill="#b5462b"/>${[[-10, -10], [0, -18], [10, -10], [-4, -4], [6, -4]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="7" fill="#ffcc00"/><circle cx="${a}" cy="${b}" r="2.4" fill="#e07b00"/>`).join('')}</g>`) +
+        stall(770, 210, '#1e6fd9', '#fff3e0', '春联 · Câu đối',
+          scroll(14, 172, '春到人间') + scroll(44, 172, '福满人家') + scroll(168, 172, '万事如意') +
+          kumquat(118, 270)) +
+        ground('#e2c99a', 370) + `<path d="M0,370 H1000" stroke="#c2a374" stroke-width="3"/>` + lantern(245, 110, .55) + lantern(495, 110, .55) + lantern(745, 110, .55);
+    },
     yard: () => sky('#cfe8ff', '#fff3d6') + house(560, 120, 360, '#f2d7a0') + tree(140, 380, '#f48fb1', 12) +
       ground('#9cc27a', 360) + `<g transform="translate(380,330)"><ellipse cx="60" cy="60" rx="90" ry="20" fill="#3a2418"/><path d="M-20,60 L0,-20 L120,-20 L140,60 Z" fill="#555"/><ellipse cx="60" cy="-20" rx="60" ry="12" fill="#777"/><path d="M10,70 q15,-40 30,0 q15,-40 30,0 q15,-40 30,0" fill="#ff7b00"/></g>`,
     street: () => sky('#ffe7c2', '#fff8e7') + `<rect class="bg" y="160" width="1000" height="200" fill="#e9d3a8"/>` +

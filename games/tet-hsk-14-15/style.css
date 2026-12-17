@@ -251,3 +251,15 @@ button.small{padding:6px 10px;font-size:13px}
 .pulse{animation:pulse 1s infinite}
 body.dongho .pill2,body.dongho .gtabs button{border-color:#1b1410}
 .node.locked .disk{filter:grayscale(.85);opacity:.6}
+/* v3: NPC và thú cưng vẽ SVG */
+.npc{width:clamp(64px,12%,130px);font-size:0;bottom:4%}
+.npc svg{width:100%;display:block}
+.pet{width:clamp(40px,7%,80px);font-size:0;bottom:2%}
+.pet svg,.pet-mini svg,.pv-pet svg,.petbig svg{width:100%;height:100%;display:block}
+.pet-mini{width:42px;height:42px;right:-14px;bottom:-4px}
+.pv-pet{width:clamp(70px,32%,110px);right:-12%;bottom:0}
+.petbig{height:84px;line-height:normal;display:flex;align-items:center;justify-content:center}
+.petbig svg{width:auto}
+.pet.flip svg{transform:scaleX(-1)}
+.npc.talk,.pet.hop{animation:none}
+.npc.talk svg,.pet.hop svg{animation:bob .3s 4}
