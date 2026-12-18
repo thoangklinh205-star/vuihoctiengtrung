@@ -17,7 +17,6 @@
   <div class="tabs" id="tabs">
     <button data-t="classes" class="on">🏫 Lớp học</button>
     <button data-t="users">👩‍🎓 Học viên</button>
-    <button data-t="assign">🎯 Giao trò chơi</button>
     <button data-t="progress">📈 Tiến độ</button>
     <button data-t="rank">🏆 Xếp hạng</button>
     <button data-t="games">🎮 Trò chơi</button>
@@ -29,7 +28,7 @@
 <script src="/js/common.js"></script>
 <script>
 const DIFF = { free: 'Học viên tự chọn', easy: 'Dễ', normal: 'Vừa', hard: 'Khó' };
-const diffOpts = (sel, withDefault) => (withDefault ? `<option value="__default" ${!sel ? 'selected' : ''}>Theo cài đặt chung</option>` : '') +
+const diffOpts = (sel, withDefault) => (withDefault ? `<option value="__default" ${!sel ? 'selected' : ''}>Theo lớp</option>` : '') +
   Object.entries(DIFF).map(([k, v]) => `<option value="${k}" ${sel === k ? 'selected' : ''}>${v}</option>`).join('');
 let USERS = [], GAMES = [], CLASSES = [], UNASSIGNED = 0;
 const body = document.getElementById('body');
@@ -38,7 +37,7 @@ async function boot() {
   try { ME = (await api('/api/me')).user; } catch { location.href = '/'; return; }
   if (ME.role !== 'admin') { location.href = '/'; return; }
   document.getElementById('outBtn').onclick = async () => { await api('/api/logout', { method: 'POST' }); location.href = '/'; };
-  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { CUR_CLASS = ''; show(b.dataset.t); });
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
   show(new URLSearchParams(location.search).get('tab') || 'classes');
 }
 async function loadAll() {
@@ -56,58 +55,85 @@ async function show(t) {
   ({ classes: tabClasses, users: tabUsers, assign: tabAssign, progress: tabProgress, rank: tabRank, games: tabGames, backup: tabBackup })[t]();
 }
 
-// ---------- Lớp học ----------
+// ---------- Lớp học (chọn lớp bên trái, quản lý bên phải) ----------
 let CUR_CLASS = '';
 function tabClasses() {
-  body.innerHTML = `<div class="toolbar"><button id="newc">➕ Tạo lớp mới</button>
-    <span class="muted">${CLASSES.length} lớp · ${USERS.filter(u => u.role === 'student').length} học viên${UNASSIGNED ? ` · <b>${UNASSIGNED} học viên chưa xếp lớp</b>` : ''}</span></div>
-    ${CLASSES.length ? '' : '<div class="card">Chưa có lớp nào. Bấm “Tạo lớp mới” để bắt đầu, rồi thêm học viên vào lớp.</div>'}
-    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${CLASSES.map((c, i) => `<div class="card">
-      <div class="row" style="justify-content:space-between"><h3 style="margin:0">🏫 ${esc(c.name)}</h3><span class="pill">${c.count} học viên</span></div>
-      ${c.note ? `<p class="muted" style="margin:6px 0">${esc(c.note)}</p>` : ''}
-      <div style="margin:10px 0">${GAMES.map(g => { const x = c.games[g.id]; return x ? `<div style="margin:4px 0;font-size:14px">🎮 <b>${esc(g.short || g.title)}</b> · ${x.allowed}/${c.count} được chơi · ${x.difficulties.map(d => `<span class="pill ${d}">${DIFF[d] || d}</span>`).join(' ')}<br><span class="muted">TB ${x.avgCompleted}/${g.levels} ải · ${x.avgScore} điểm</span></div>` : `<div class="muted" style="font-size:14px">🎮 ${esc(g.short || g.title)}: chưa giao</div>`; }).join('')}</div>
-      <div class="row"><button class="small" data-open="${i}">👀 Học viên</button><button class="small gold" data-assign="${i}">🎯 Giao trò chơi</button>
-      <button class="small ghost" data-prog="${i}">📈 Tiến độ</button><button class="small ghost" data-rank="${i}">🏆 Xếp hạng</button>
-      <button class="small gray" data-edit="${i}">✏️ Sửa</button></div></div>`).join('')}</div>`;
+  const list = [...CLASSES].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  if (!CUR_CLASS || !list.some(c => c.name === CUR_CLASS)) CUR_CLASS = list.length ? list[0].name : '';
+  body.innerHTML = `<div class="cls-layout"><aside class="cls-side card">
+      <div class="cls-side-h">Lớp học <span class="muted">(${list.length})</span></div>
+      ${list.map(c => `<button class="cls-item ${c.name === CUR_CLASS ? 'on' : ''}" data-c="${esc(c.name)}"><span>🏫 ${esc(c.name)}</span><span class="cnt">${c.count}</span></button>`).join('')}
+      <button class="cls-new" id="newc">➕ Tạo lớp mới</button>
+      ${UNASSIGNED ? `<p class="muted" style="font-size:13px;margin:10px 4px 0">${UNASSIGNED} học viên chưa xếp lớp</p>` : ''}
+    </aside><section id="clsMain">${list.length ? '' : '<div class="card">Chưa có lớp nào. Bấm “Tạo lớp mới” để bắt đầu.</div>'}</section></div>`;
+  body.querySelectorAll('.cls-item').forEach(b => b.onclick = () => { CUR_CLASS = b.dataset.c; tabClasses(); });
   document.getElementById('newc').onclick = () => {
     const m = modal(`<h3>Tạo lớp mới</h3><form id="cf2"><label>Tên lớp</label><input name="name" required placeholder="HSK1 – Tối 2-4-6">
       <label>Ghi chú (tuỳ chọn)</label><input name="note" placeholder="Lịch học, phòng học…"><p class="err" id="ce"></p>
       <div class="row"><button>Tạo</button><button type="button" class="gray" data-close>Huỷ</button></div></form>`);
-    form('#cf2', async d => { await api('/api/admin/classes', { method: 'POST', body: d }); m.close(); toast('Đã tạo lớp'); show('classes'); }, '#ce');
+    form('#cf2', async d => { await api('/api/admin/classes', { method: 'POST', body: d }); m.close(); toast('Đã tạo lớp'); CUR_CLASS = d.name.trim(); show('classes'); }, '#ce');
   };
-  const C = i => CLASSES[i];
-  body.querySelectorAll('[data-open]').forEach(b => b.onclick = () => classMembers(C(b.dataset.open).name));
-  body.querySelectorAll('[data-assign]').forEach(b => b.onclick = () => { CUR_CLASS = C(b.dataset.assign).name; show('assign'); });
-  body.querySelectorAll('[data-prog]').forEach(b => b.onclick = () => { CUR_CLASS = C(b.dataset.prog).name; show('progress'); });
-  body.querySelectorAll('[data-rank]').forEach(b => b.onclick = () => { CUR_CLASS = C(b.dataset.rank).name; show('rank'); });
-  body.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
-    const c = C(b.dataset.edit);
+  if (CUR_CLASS) classDetail(list.find(c => c.name === CUR_CLASS));
+}
+function classDetail(c) {
+  const enc = encodeURIComponent(c.name);
+  const members = USERS.filter(u => u.role === 'student' && u.className === c.name);
+  const acc = c.access || {};
+  const el = document.getElementById('clsMain');
+  el.innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between"><div><h2 style="margin:0">🏫 ${esc(c.name)}</h2>${c.note ? `<div class="muted">${esc(c.note)}</div>` : ''}</div>
+    <div class="row"><button class="small gray" id="edc">✏️ Sửa lớp</button></div></div>
+
+    <h3 class="sec-t">🎮 Bài được học <span class="muted" style="font-size:13px;font-weight:400">Tick vào trò chơi để cả lớp được chơi. Tick được nhiều trò chơi.</span></h3>
+    <div class="gpick">${GAMES.map(g => { const a = acc[g.id]; const on = a ? a.allowed : !!(g.enabled && g.openToAll); const d = a ? a.difficulty : g.defaultDifficulty; const st = c.games[g.id];
+      return `<div class="gp ${on ? 'on' : ''}" data-g="${g.id}"><label class="gp-check"><input type="checkbox" ${on ? 'checked' : ''}><span class="gp-emo">${Array.from((g.cover && g.cover.emoji) || '🎮')[0]}</span>
+        <span class="gp-t"><b>${esc(g.title)}</b><small>${g.levels} ải${st ? ` · TB ${st.avgCompleted}/${g.levels} ải` : ''}${!g.enabled ? ' · <span class="err">trò chơi đang tắt</span>' : ''}</small></span></label>
+        <select class="gp-d" ${on ? '' : 'disabled'}>${diffOpts(d)}</select></div>`; }).join('')}</div>
+    <p class="muted" style="font-size:12px;margin-top:6px">Độ khó: Dễ 5 mạng, luôn hiện pinyin · Vừa 3 mạng, bấm mới hiện pinyin · Khó 2 mạng, ẩn pinyin, 30 giây/câu · “Học viên tự chọn” để các em tự chọn.</p>
+
+    <h3 class="sec-t">👩‍🎓 Học viên (${members.length}) <span style="flex:1"></span><button class="small" id="addm">➕ Thêm học viên</button><button class="small gold" id="newst">📋 Tạo tài khoản mới</button></h3>
+    ${members.length ? `<div class="scroll" style="max-height:50vh"><table><thead><tr><th>Họ tên</th><th>Tên đăng nhập</th>${GAMES.filter(g => (c.games[g.id])).map(g => `<th>${esc(g.short || g.title)}</th>`).join('')}<th>Lần cuối vào</th><th></th></tr></thead><tbody>
+      ${members.map(u => `<tr><td><b>${esc(u.displayName)}</b></td><td><code>${esc(u.username)}</code></td>
+        ${GAMES.filter(g => c.games[g.id]).map(g => { const d = u.effective[g.id]; const pr = u.progress[g.id]; const own = u.access[g.id];
+          return `<td>${d ? `<span class="pill ${d}">${DIFF[d]}</span> ${pr ? `${pr.completed}/${g.levels}` : '<span class="muted">chưa chơi</span>'}` : '<span class="muted">không</span>'}${own ? ' <span title="Đã chỉnh riêng cho học viên này">✳️</span>' : ''}</td>`; }).join('')}
+        <td class="muted">${fmtDate(u.lastLogin)}</td>
+        <td style="white-space:nowrap"><button class="small ghost" data-e="${u.id}">Sửa</button> <button class="small gray" data-rm="${u.id}">Bỏ khỏi lớp</button></td></tr>`).join('')}</tbody></table></div>
+      <p class="muted" style="font-size:12px">✳️ = học viên có cài đặt riêng (chỉnh trong nút Sửa). Tick lại trò chơi ở trên sẽ đưa cả lớp về theo cài đặt của lớp.</p>` : '<p class="muted">Lớp chưa có học viên.</p>'}
+    <div class="row" style="margin-top:12px"><button class="small ghost" id="prog">📈 Xem tiến độ lớp</button><button class="small ghost" id="rank">🏆 Xếp hạng lớp</button></div></div>`;
+
+  el.querySelectorAll('.gp').forEach(box => {
+    const cb = box.querySelector('input'), sel = box.querySelector('select');
+    const saveIt = async () => {
+      box.classList.toggle('on', cb.checked); sel.disabled = !cb.checked;
+      await api(`/api/admin/classes/${enc}/access`, { method: 'PUT', body: { game: box.dataset.g, allowed: cb.checked, difficulty: sel.value } });
+      toast(cb.checked ? 'Đã mở trò chơi cho lớp' : 'Đã khoá trò chơi với lớp'); await loadAll(); classDetail(CLASSES.find(x => x.name === c.name));
+    };
+    cb.onchange = saveIt; sel.onchange = saveIt;
+  });
+  el.querySelectorAll('[data-e]').forEach(b => b.onclick = () => editUser(b.dataset.e, 'classes'));
+  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { await api(`/api/admin/classes/${enc}/members`, { method: 'POST', body: { remove: [b.dataset.rm] } }); toast('Đã bỏ khỏi lớp'); show('classes'); });
+  document.getElementById('addm').onclick = () => addMembers(c.name);
+  document.getElementById('newst').onclick = () => bulkAdd(c.name);
+  document.getElementById('prog').onclick = () => show('progress');
+  document.getElementById('rank').onclick = () => show('rank');
+  document.getElementById('edc').onclick = () => {
     const m = modal(`<h3>Sửa lớp</h3><label>Tên lớp</label><input id="nn" value="${esc(c.name)}"><label>Ghi chú</label><input id="nt" value="${esc(c.note || '')}">
       <p class="err" id="ee"></p><div class="row" style="margin-top:12px"><button id="sv">Lưu</button><button class="ghost" id="del">Xoá lớp</button><button class="gray" data-close>Đóng</button></div>
       <p class="muted" style="font-size:13px">Xoá lớp không xoá học viên; họ chỉ chuyển sang “chưa xếp lớp”.</p>`);
-    const enc = encodeURIComponent(c.name);
-    m.el.querySelector('#sv').onclick = async () => { try { await api('/api/admin/classes/' + enc, { method: 'PATCH', body: { newName: m.el.querySelector('#nn').value, note: m.el.querySelector('#nt').value } }); m.close(); show('classes'); } catch (e) { m.el.querySelector('#ee').textContent = e.message; } };
-    m.el.querySelector('#del').onclick = async () => { if (!confirm(`Xoá lớp ${c.name}?`)) return; await api('/api/admin/classes/' + enc, { method: 'DELETE' }); m.close(); show('classes'); };
-  });
-}
-function classMembers(name) {
-  const inC = USERS.filter(u => u.role === 'student' && u.className === name);
-  const others = USERS.filter(u => u.role === 'student' && u.className !== name);
-  const m = modal(`<h3>🏫 ${esc(name)}: ${inC.length} học viên</h3>
-    ${inC.length ? `<div class="scroll" style="max-height:34vh"><table><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Lần cuối vào</th><th></th></tr>${inC.map(u => `<tr><td><b>${esc(u.displayName)}</b></td><td><code>${esc(u.username)}</code></td><td class="muted">${fmtDate(u.lastLogin)}</td><td><button class="small gray" data-rm="${u.id}">Bỏ khỏi lớp</button></td></tr>`).join('')}</table></div>` : '<p class="muted">Lớp chưa có học viên.</p>'}
-    <h4 style="margin:16px 0 6px">➕ Thêm học viên có sẵn vào lớp</h4>
-    ${others.length ? `<input id="flt" placeholder="🔍 Lọc tên..." style="margin-bottom:6px"><div class="scroll" style="max-height:28vh;padding:6px" id="pick">${others.map(u => `<label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:4px 0" data-n="${esc((u.displayName + ' ' + u.username).toLowerCase())}"><input type="checkbox" value="${u.id}" style="width:auto"> ${esc(u.displayName)} <span class="muted">(${esc(u.username)}${u.className ? ' · đang ở ' + esc(u.className) : ' · chưa có lớp'})</span></label>`).join('')}</div>
-    <div class="row" style="margin-top:8px"><button id="addm">Thêm vào lớp</button></div>` : '<p class="muted">Không còn học viên nào khác. Tạo học viên mới ở tab Học viên.</p>'}
-    <div class="row" style="margin-top:14px"><button class="gold" id="newst">📋 Tạo học viên mới cho lớp này</button><button class="gray" data-close>Đóng</button></div>`);
-  const enc = encodeURIComponent(name);
-  m.el.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { await api(`/api/admin/classes/${enc}/members`, { method: 'POST', body: { remove: [b.dataset.rm] } }); m.close(); await loadAll(); classMembers(name); });
-  const flt = m.el.querySelector('#flt'); if (flt) flt.oninput = () => m.el.querySelectorAll('#pick label').forEach(l => l.style.display = l.dataset.n.includes(flt.value.toLowerCase()) ? '' : 'none');
-  const addm = m.el.querySelector('#addm'); if (addm) addm.onclick = async () => {
-    const ids = [...m.el.querySelectorAll('#pick input:checked')].map(x => x.value); if (!ids.length) return;
-    await api(`/api/admin/classes/${enc}/members`, { method: 'POST', body: { add: ids } }); m.close(); toast(`Đã thêm ${ids.length} học viên`); await loadAll(); classMembers(name);
+    m.el.querySelector('#sv').onclick = async () => { try { const nn = m.el.querySelector('#nn').value.trim(); await api('/api/admin/classes/' + enc, { method: 'PATCH', body: { newName: nn, note: m.el.querySelector('#nt').value } }); m.close(); CUR_CLASS = nn; show('classes'); } catch (e) { m.el.querySelector('#ee').textContent = e.message; } };
+    m.el.querySelector('#del').onclick = async () => { if (!confirm(`Xoá lớp ${c.name}?`)) return; await api('/api/admin/classes/' + enc, { method: 'DELETE' }); m.close(); CUR_CLASS = ''; show('classes'); };
   };
-  m.el.querySelector('#newst').onclick = () => { m.close(); bulkAdd(name); };
-  m.el.addEventListener('click', e => { if (e.target === m.el || e.target.hasAttribute('data-close')) show('classes'); });
+}
+function addMembers(name) {
+  const others = USERS.filter(u => u.role === 'student' && u.className !== name);
+  const m = modal(`<h3>➕ Thêm học viên vào lớp ${esc(name)}</h3>
+    ${others.length ? `<input id="flt" placeholder="🔍 Lọc tên..." style="margin-bottom:6px"><div class="scroll" style="max-height:46vh;padding:6px" id="pick">${others.map(u => `<label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:4px 0" data-n="${esc((u.displayName + ' ' + u.username).toLowerCase())}"><input type="checkbox" value="${u.id}" style="width:auto"> ${esc(u.displayName)} <span class="muted">(${esc(u.username)}${u.className ? ' · đang ở ' + esc(u.className) : ' · chưa có lớp'})</span></label>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button id="addm2">Thêm vào lớp</button><button class="gray" data-close>Huỷ</button></div>` : '<p class="muted">Không còn học viên nào khác. Hãy bấm “Tạo tài khoản mới”.</p><button class="gray" data-close>Đóng</button>'}`);
+  const flt = m.el.querySelector('#flt'); if (flt) flt.oninput = () => m.el.querySelectorAll('#pick label').forEach(l => l.style.display = l.dataset.n.includes(flt.value.toLowerCase()) ? '' : 'none');
+  const b = m.el.querySelector('#addm2'); if (b) b.onclick = async () => {
+    const ids = [...m.el.querySelectorAll('#pick input:checked')].map(x => x.value); if (!ids.length) return;
+    await api(`/api/admin/classes/${encodeURIComponent(name)}/members`, { method: 'POST', body: { add: ids } }); m.close(); toast(`Đã thêm ${ids.length} học viên`); show('classes');
+  };
 }
 
 // ---------- Học viên ----------
@@ -123,7 +149,7 @@ function tabUsers() {
     document.getElementById('tbl').innerHTML = `<table><thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Lớp</th><th>Vai trò</th><th>Trò chơi được giao</th><th>Lần cuối vào</th><th></th></tr></thead><tbody>
     ${list.map(u => `<tr style="${u.disabled ? 'opacity:.5' : ''}"><td><b>${esc(u.displayName)}</b>${u.disabled ? ' <span class="pill">đã khoá</span>' : ''}</td><td><code>${esc(u.username)}</code></td><td>${esc(u.className)}</td>
       <td>${u.role === 'admin' ? '👑 Giáo viên' : 'Học viên'}</td>
-      <td>${u.role === 'admin' ? 'Tất cả' : GAMES.map(g => { const a = u.access[g.id]; const ok = a ? a.allowed : (g.enabled && g.openToAll); const d = a ? a.difficulty : g.defaultDifficulty;
+      <td>${u.role === 'admin' ? 'Tất cả' : GAMES.map(g => { const d = u.effective[g.id]; const ok = !!d;
         const pr = u.progress[g.id]; return ok ? `<span class="pill ${d}" title="${esc(g.title)}">${esc(g.short || g.title)} · ${DIFF[d] || d}${pr ? ` · ${pr.completed}/${g.levels}` : ''}</span>` : ''; }).join(' ') || '<span class="muted">Chưa có</span>'}</td>
       <td class="muted">${fmtDate(u.lastLogin)}</td>
       <td style="white-space:nowrap"><button class="small ghost" data-e="${u.id}">Sửa</button> <button class="small gold" data-p="${u.id}">Đặt lại MK</button></td></tr>`).join('')}</tbody></table>`;
@@ -190,14 +216,14 @@ async function resetPw(id) {
   const r = await api(`/api/admin/users/${id}/reset-password`, { method: 'POST', body: {} });
   modal(`<h3>Mật khẩu mới</h3><p>${esc(u.displayName)} (<code>${esc(u.username)}</code>): <code class="pw" style="font-size:20px">${esc(r.password)}</code></p><button data-close>Đóng</button>`);
 }
-function editUser(id) {
+function editUser(id, back) {
   const u = USERS.find(x => x.id === id);
   const m = modal(`<h3>Sửa: ${esc(u.displayName)}</h3>
     <label>Họ tên</label><input id="dn" value="${esc(u.displayName)}">
     <label>Lớp</label><input id="cl" value="${esc(u.className)}" list="cls3"><datalist id="cls3">${classOpts()}</datalist>
     ${u.role === 'student' ? `<h4 style="margin:16px 0 6px">Trò chơi được giao</h4>
     <table><tr><th>Trò chơi</th><th>Được chơi</th><th>Độ khó</th><th>Tiến độ</th></tr>${GAMES.map(g => { const a = u.access[g.id]; const pr = u.progress[g.id];
-      return `<tr data-g="${g.id}"><td>${esc(g.title)}</td><td><select class="al"><option value="__default" ${!a ? 'selected' : ''}>Theo cài đặt chung (${g.enabled && g.openToAll ? 'có' : 'không'})</option><option value="1" ${a && a.allowed ? 'selected' : ''}>Có</option><option value="0" ${a && !a.allowed ? 'selected' : ''}>Không</option></select></td>
+      return `<tr data-g="${g.id}"><td>${esc(g.title)}</td><td><select class="al"><option value="__default" ${!a ? 'selected' : ''}>Theo lớp (hiện: ${u.effective[g.id] && !a ? 'có' : a ? '…' : 'không'})</option><option value="1" ${a && a.allowed ? 'selected' : ''}>Có</option><option value="0" ${a && !a.allowed ? 'selected' : ''}>Không</option></select></td>
       <td><select class="df">${diffOpts(a ? a.difficulty : '', true)}</select></td><td>${pr ? `${pr.completed}/${g.levels} ải · ${pr.totalScore}đ <button class="small gray" data-rp="${g.id}">Xoá tiến độ</button>` : '—'}</td></tr>`; }).join('')}</table>` : ''}
     <p class="err" id="ee"></p>
     <div class="row" style="margin-top:14px"><button id="sv">Lưu</button>
@@ -210,7 +236,7 @@ function editUser(id) {
       const al = tr.querySelector('.al').value, df = tr.querySelector('.df').value;
       access[tr.dataset.g] = al === '__default' && df === '__default' ? null : { allowed: al === '__default' ? true : al === '1', difficulty: df === '__default' ? (GAMES.find(g => g.id === tr.dataset.g).defaultDifficulty) : df };
     });
-    try { await api(`/api/admin/users/${id}`, { method: 'PATCH', body: { displayName: q('#dn').value, className: q('#cl').value, access } }); m.close(); toast('Đã lưu'); show('users'); }
+    try { await api(`/api/admin/users/${id}`, { method: 'PATCH', body: { displayName: q('#dn').value, className: q('#cl').value, access } }); m.close(); toast('Đã lưu'); show(back || 'users'); }
     catch (e) { q('#ee').textContent = e.message; }
   };
   if (q('#lk')) q('#lk').onclick = async () => { await api(`/api/admin/users/${id}`, { method: 'PATCH', body: { disabled: !u.disabled } }); m.close(); show('users'); };

@@ -86,9 +86,8 @@ Cách này dùng được để chuyển giữa mọi nơi: máy tính ↔ Rende
 
 | Tab | Việc làm được |
 |---|---|
-| 🏫 Lớp học | Tạo lớp, đổi tên, ghi chú, xoá lớp; xem sĩ số; thêm/bỏ học viên; tạo học viên mới thẳng vào lớp; mỗi lớp có nút nhanh để giao trò chơi, xem tiến độ và xếp hạng riêng của lớp; thấy tiến độ trung bình của lớp ở từng trò chơi |
+| 🏫 Lớp học | Chọn lớp ở cột trái. Bên phải: **tick các trò chơi lớp được học** (tick được nhiều trò chơi) và chọn độ khó cho từng trò chơi; học viên mới vào lớp tự được học các trò chơi đã tick. Thêm/bỏ học viên, tạo tài khoản mới thẳng vào lớp, xem tiến độ từng em; tạo/đổi tên/xoá lớp |
 | 👩‍🎓 Học viên | Thêm từng người, **thêm hàng loạt** (dán danh sách từ Excel: `Họ tên; tên đăng nhập; lớp; mật khẩu`, có thể bỏ trống để tự tạo), tải danh sách mật khẩu, sửa lớp, **đặt lại mật khẩu**, khoá/xoá tài khoản, giao trò chơi và độ khó riêng cho từng người, xoá tiến độ |
-| 🎯 Giao trò chơi | Mở/khoá một trò chơi và chọn độ khó cho **cả lớp** một lần |
 | 📈 Tiến độ | Bảng 10 ải của từng học viên (đã qua, mấy sao, đã thử bao nhiêu lần), **xuất Excel** |
 | 🏆 Xếp hạng | Bảng xếp hạng theo trò chơi và theo lớp |
 | 🎮 Trò chơi | Bật/tắt trò chơi, mở cho tất cả hay chỉ người được giao, độ khó mặc định |
@@ -152,7 +151,7 @@ Nhớ vào trang quản trị để **cấp quyền chơi trò mới** cho học
 
 ## 6. Thêm trò chơi mới sau này
 
-**Cách đơn giản nhất:** nhắn Claude trong dự án này (ví dụ: “làm thêm game cho Bài 16–17, chủ đề Trung thu”) kèm file bài giảng. Claude sẽ làm game và đưa thẳng lên GitHub; Render tự cập nhật sau vài phút. Game mới tự hiện trong trang quản trị, bạn chỉ cần vào **🎯 Giao trò chơi** để mở cho lớp. Tài khoản, lớp và điểm cũ giữ nguyên.
+**Cách đơn giản nhất:** nhắn Claude trong dự án này (ví dụ: “làm thêm game cho Bài 16–17, chủ đề Trung thu”) kèm file bài giảng. Claude sẽ làm game và đưa thẳng lên GitHub; Render tự cập nhật sau vài phút. Game mới tự hiện trong trang quản trị, bạn chỉ cần vào **🏫 Lớp học**, chọn lớp và tick vào trò chơi đó. Tài khoản, lớp và điểm cũ giữ nguyên.
 
 **Tự làm (cho người biết lập trình):**
 
