@@ -56,19 +56,71 @@ window.Sound = (function () {
     g2.gain.setValueAtTime(vol * .25, t); g2.gain.exponentialRampToValueAtTime(0.0005, t + dur * .6);
     o2.connect(g2); g2.connect(master); o2.start(t); o2.stop(t + dur);
   }
-  // Âm giai ngũ cung (Cung, Thương, Giốc, Chuỷ, Vũ)
-  const P = [293.66, 329.63, 392.0, 440.0, 493.88, 587.33, 659.25, 783.99, 880];
-  const MELODY = [2, 3, 5, -1, 5, 6, 5, 3, 2, -1, 1, 2, 3, 5, 3, -1, 5, 6, 8, 6, 5, 3, 5, -1, 3, 2, 1, 2, 3, 2, 0, -1];
-  let musicGain = null, step = 0;
+  // ---- Nhạc nền: nhạc nhẹ nhàng kiểu Trung Hoa (sáo trúc + đàn tranh, ngũ cung Rê) ----
+  // Giai điệu tự sáng tác, chậm (khoảng 76 nhịp/phút), có tiếng vang nhẹ.
+  const S = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99, 880.0];
+  const CH = [[146.83, 220.0, 293.66, 369.99], [123.47, 246.94, 293.66, 369.99], [98.0, 196.0, 293.66, 392.0], [110.0, 220.0, 329.63, 440.0]];
+  const SONG = [
+    [3, 1], [4, .5], [5, .5], [4, 1], [3, .5], [2, .5], [1, 1.5], [2, .5], [3, 2],
+    [5, 1], [6, .5], [5, .5], [4, 1], [3, 1], [4, 1.5], [3, .5], [2, 2],
+    [2, .5], [3, .5], [4, 1], [5, .5], [4, .5], [3, 1], [2, 1], [1, 1], [0, 2],
+    [3, 1], [4, .5], [5, .5], [7, 1], [6, .5], [5, .5], [4, 1], [2, 1], [0, 2],
+    [-1, 8]
+  ];
+  const BEAT = 0.8;
+  let musicGain = null, echo = null, nextT = 0, noteI = 0, beatT = 0, beatN = 0;
+  function bus() {
+    const c = ac();
+    if (!musicGain) {
+      musicGain = c.createGain(); musicGain.gain.value = 1; musicGain.connect(master);
+      const d = c.createDelay(1), fb = c.createGain(), wet = c.createGain(), lp = c.createBiquadFilter();
+      d.delayTime.value = .36; fb.gain.value = .32; wet.gain.value = .3; lp.type = 'lowpass'; lp.frequency.value = 2200;
+      musicGain.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(wet); wet.connect(master); echo = d;
+    }
+    return musicGain;
+  }
+  function zheng(freq, t, vol) { // đàn tranh: gảy, tắt dần chậm
+    const c = ac(), out = bus();
+    [[1, 1], [2, .3], [3, .12]].forEach(([h, v]) => {
+      const o = c.createOscillator(), g = c.createGain(); o.type = h === 1 ? 'triangle' : 'sine'; o.frequency.value = freq * h;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * v, t + .008); g.gain.exponentialRampToValueAtTime(.0004, t + 2.2 / h);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 2.3);
+    });
+  }
+  function dizi(freq, t, dur, vol) { // sáo trúc: vào êm, rung nhẹ
+    const c = ac(), out = bus();
+    const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+    const lfo = c.createOscillator(), lg = c.createGain();
+    o.type = 'sine'; o2.type = 'triangle'; o.frequency.value = freq * 2; o2.frequency.value = freq * 2;
+    lfo.frequency.value = 5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(freq * .012, t + Math.min(.4, dur * .6));
+    lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+    lp.type = 'lowpass'; lp.frequency.value = 3000;
+    const g2 = c.createGain(); g2.gain.value = .25;
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(lp); lp.connect(out);
+    const end = t + dur * BEAT;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .09); g.gain.setValueAtTime(vol, Math.max(t + .1, end - .12)); g.gain.linearRampToValueAtTime(0, end + .05);
+    [o, o2, lfo].forEach(x => { x.start(t); x.stop(end + .1); });
+  }
+  function gliss(t) { for (let i = 0; i < S.length; i++) zheng(S[i], t + i * .06, .03); }
+  function tick() {
+    const c = ac(), lim = c.currentTime + .4, k = duckOn ? .3 : 1;
+    while (beatT < lim) { // đệm đàn tranh theo hợp âm, mỗi nửa phách một nốt
+      const ch = CH[(beatN / 8 | 0) % 4], pat = [0, 2, 1, 3, 2, 1, 3, 2];
+      if (beatN % 8 === 0) zheng(ch[0], beatT, .06 * k);
+      zheng(ch[pat[beatN % 8]], beatT, (beatN % 2 ? .018 : .028) * k);
+      beatT += BEAT / 2; beatN++;
+    }
+    while (nextT < lim) {
+      const [n, d] = SONG[noteI % SONG.length];
+      if (n >= 0) dizi(S[n] / 2, nextT, d, .045 * k); else gliss(nextT + BEAT);
+      nextT += d * BEAT; noteI++;
+    }
+  }
   function startMusic() {
     if (!musicOn || musicTimer) return;
-    const c = ac(); musicGain = c.createGain(); musicGain.gain.value = 1;
-    musicTimer = setInterval(() => {
-      const t = c.currentTime + 0.05, n = MELODY[step % MELODY.length];
-      if (n >= 0) pluck(P[n], t, 1.1, 0.07 * (duckOn ? .3 : 1));
-      if (step % 4 === 0) pluck(P[[0, 2, 3, 0][(step / 4 | 0) % 4]] / 2, t, 1.6, 0.05 * (duckOn ? .3 : 1), 'sine');
-      step++;
-    }, 360);
+    const c = ac(); bus();
+    nextT = beatT = c.currentTime + .2; noteI = 0; beatN = 0;
+    musicTimer = setInterval(tick, 120);
   }
   function stopMusic() { clearInterval(musicTimer); musicTimer = null; }
   let duckOn = false; function duck(v) { duckOn = v; }
@@ -79,8 +131,8 @@ window.Sound = (function () {
     else if (kind === 'bad') { pluck(196, t, .35, .3, 'square'); pluck(185, t + .12, .4, .25, 'square'); }
     else if (kind === 'click') pluck(880, t, .08, .12);
     else if (kind === 'step') pluck(523.25, t, .15, .12);
-    else if (kind === 'win') [0, 2, 3, 5, 6, 8].forEach((n, i) => pluck(P[n], t + i * .12, .7, .22));
-    else if (kind === 'lose') [5, 3, 2, 0].forEach((n, i) => pluck(P[n] / 2, t + i * .2, .6, .22));
+    else if (kind === 'win') [0, 2, 3, 5, 6, 8].forEach((n, i) => pluck(S[n], t + i * .12, .7, .22));
+    else if (kind === 'lose') [5, 3, 2, 0].forEach((n, i) => pluck(S[n] / 2, t + i * .2, .6, .22));
     else if (kind === 'throw') { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(200, t + .25); g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); o.connect(g); g.connect(master); o.start(t); o.stop(t + .3); }
     else if (kind === 'ding') { pluck(659.25, t, .9, .25, 'sine'); pluck(523.25, t + .35, 1.1, .25, 'sine'); }
     else if (kind === 'flip') pluck(1046.5, t, .06, .1);

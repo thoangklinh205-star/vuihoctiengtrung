@@ -254,7 +254,7 @@ body.dongho .pill2,body.dongho .gtabs button{border-color:#1b1410}
 /* v3: NPC và thú cưng vẽ SVG */
 .npc{width:clamp(64px,12%,130px);font-size:0;bottom:4%}
 .npc svg{width:100%;display:block}
-.pet{width:clamp(40px,7%,80px);font-size:0;bottom:2%}
+.pet{width:clamp(40px,7%,80px);font-size:0;bottom:2%;transition:left .8s ease-in-out}
 .pet svg,.pet-mini svg,.pv-pet svg,.petbig svg{width:100%;height:100%;display:block}
 .pet-mini{width:42px;height:42px;right:-14px;bottom:-4px}
 .pv-pet{width:clamp(70px,32%,110px);right:-12%;bottom:0}
@@ -340,8 +340,8 @@ body:not(.dongho) .stage{box-shadow:0 6px 0 var(--line),0 0 0 4px #fff inset}
 .lantern-t.popped{animation:popOut .4s forwards}.lantern-t.badhit svg ellipse{fill:#555}
 .snowball{position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#cfe0f5);box-shadow:0 2px 4px rgba(0,0,0,.3);transform:translate(-50%,-50%);transition:left .32s linear,top .32s ease-out;z-index:6}
 /* Weather */
-.tvtemp{position:absolute;left:28%;top:56%;width:36%;text-align:center;color:#fff;font-size:clamp(11px,1.8vw,18px);z-index:2}
-.npc.anchor{width:clamp(50px,9%,100px);bottom:34%}
+.tvtemp{position:absolute;left:29%;top:22%;width:28%;text-align:left;line-height:1.5;color:#fff;font-size:clamp(11px,1.9vw,20px);z-index:2}
+.npc.anchor{width:clamp(50px,10%,110px);bottom:39%}
 .thermo{display:flex;gap:16px;justify-content:center;font-size:20px;margin:6px 0}.thermo span{background:#eaf3ff;border:2px solid #9fc2ea;border-radius:12px;padding:4px 14px}
 .wx{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
 .wx i{position:absolute;top:-5%;width:8px;height:8px;border-radius:50%;background:#fff;animation:snowfall linear infinite}
@@ -438,3 +438,32 @@ g.person.wrongp>svg{filter:drop-shadow(0 0 6px #e33)}
 
 .target.right{animation:popT .5s}
 @keyframes popT{0%{transform:translate(-50%,-50%) scale(.7)}70%{transform:translate(-50%,-50%) scale(1.1)}100%{transform:translate(-50%,-50%) scale(1)}}
+
+/* Giữ cảnh đúng tỉ lệ 2:1 để nhân vật luôn khớp với hình nền */
+.stage{width:min(100%,96vh);max-height:none;margin-left:auto;margin-right:auto}
+.pet{z-index:2}
+/* Kích thước theo khung cảnh (không theo màn hình) để điện thoại cũng không bị chồng */
+.stage{container-type:inline-size}
+.stage .avatar{width:13%}
+.stage .npc{width:12%}
+.stage .npc.anchor{width:10%}
+.stage .pet{width:7%}
+.stage .desk{width:24%;min-width:0}.stage .tdesk{width:18%;min-width:0}.stage .chair{width:12%;min-width:0}
+@container (max-width:700px){
+  .stage .target{min-width:0;padding:2px 4px 3px;border-width:2px;border-radius:10px;font-size:11px}
+  .stage .target .zh,.stage .target .l{font-size:12px}
+  .stage .target small,.stage .target .p,.stage .target .price{font-size:9px}
+  .stage .ic.bq{width:9cqw}
+  .stage .furn .item{width:7cqw;font-size:9px;padding:1px}
+  .stage .furn .flab{font-size:10px;bottom:-14px}
+  .stage .desk .body,.stage .tdesk .body{height:12cqw}
+  .stage .furn{bottom:9%}
+  .stage .tvtemp{font-size:10px}
+  .stage .bagbox .bagimg{width:9cqw}
+  .stage .drawer{font-size:9px;border-width:2px}
+  .stage .drawer.open{height:40%}
+  .stage .drawer.open .inside,.stage .bagbox.open .inside{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#fff;border:2px solid #1e6fd9;border-radius:8px;z-index:6;gap:2px;padding:2px}
+  .stage .bagbox .flab{top:-14px}
+  .stage .building{width:15cqw;padding:3px 2px 8px;border-width:2px}.stage .building b{font-size:13px;padding:0 3px}.stage .building .wins{height:6cqw;margin-top:3px}
+}
+.stage .avatar.lane1{width:9%}.stage .npc.lane2{width:10%}
