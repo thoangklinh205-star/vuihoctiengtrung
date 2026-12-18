@@ -135,7 +135,7 @@ window.PLAY = (function () {
     for (const c of calls) { await E.ask(p, { kind: '📞 Gọi điện · 打电话', q: who('王老师', 'qua điện thoại'), zh: c.zh, py: c.py, vi: c.vi, options: c.options, time: 30 }); next(); }
     await E.transition('🚶 Ra cổng trường đợi cô Vương… <span class="zh">去学校门口</span>');
     // B. Đi qua sân trường (di chuyển nhân vật)
-    p = stage('campus', { meX: 8 });
+    p = stage('campus', { meX: 15 });
     E.setMe({ handAcc: 'none' });
     p.innerHTML = `<div class="q-kind">🚶 Di chuyển · 走路</div><div class="q-sub">Bấm giữ nút ▶ (hoặc phím →) để đi ra cổng trường. Trời đang có tuyết, đi chậm thôi!</div>
       <div class="row" style="justify-content:center"><button class="white big-move" id="mvL">◀</button><button class="gold big-move" id="mvR">▶ 走</button></div>`;
@@ -176,7 +176,7 @@ window.PLAY = (function () {
   function walkSegment(events, onEvent) {
     const g = E.G;
     return new Promise((res, rej) => {
-      let x = 8, dir = 0, busy = false, evI = 0, raf;
+      let x = 15, dir = 0, busy = false, evI = 0, raf;
       const me = E.meEl(), pet = $('pet');
       const bind = () => {
         const l = $('mvL'), r = $('mvR');
@@ -191,7 +191,7 @@ window.PLAY = (function () {
         if (!busy && dir) {
           x = Math.max(4, Math.min(92, x + dir * .35));
           me.style.transition = 'none'; me.style.left = x + '%'; me.classList.add('walk'); me.classList.toggle('flip', dir < 0);
-          if (pet) { pet.style.transition = 'none'; pet.style.left = (x - 7 * dir) + '%'; }
+          if (pet) { pet.style.transition = 'none'; pet.style.left = Math.max(3, Math.min(97, x - 10.5 * dir)) + '%'; }
           if (Math.random() < .04) Sound.sfx('step');
         } else me.classList.remove('walk');
         const ev = events[evI];
@@ -229,7 +229,7 @@ window.PLAY = (function () {
     promptBox(p, '🗺️ Tìm đường · 找药店', 'Phố hutong có nhiều cửa hàng. Bấm vào biển <b>hiệu thuốc</b>.', '药店在哪儿？', 'Yàodiàn zài nǎr?', 'Hiệu thuốc ở đâu?');
     const els = shops.map((s, i) => target(`<div class="shop-sign">${esc(s[0])}</div>${E.D().py === 'show' ? `<div class="p">${s[1]}</div>` : ''}`, 12 + i * 25, 30, 'signboard', { zh: s[0] }));
     let el = await tapOne(els);
-    await E.walkTo(parseFloat(el.style.left));
+    E.anim('jump');
     if (el.dataset.zh === '药店') { el.classList.add('right'); E.ok(); }
     else { el.classList.add('wrong'); E.bad(); E.floatText(el.dataset.zh + ' ≠ 药店', 'no', 50, 40); E.checkDead(); const r = els.find(e => e.dataset.zh === '药店'); r.classList.add('right'); await E.walkTo(parseFloat(r.style.left)); }
     next();
@@ -256,7 +256,7 @@ window.PLAY = (function () {
       cust.innerHTML = E.npcSvg(o.who); cust.classList.remove('walkin'); void cust.offsetWidth; cust.classList.add('walkin');
       promptBox(p, `🧾 Khách ${i + 1}/${orders.length}`, `${who(o.who)}Nghe khách nói rồi bấm đúng loại thuốc trên kệ.`, o.zh, o.py, o.vi, E.S.diffKey === 'hard');
       const el = await tapOne(items);
-      await E.walkTo(parseFloat(el.style.left));
+      await E.walkTo(Math.min(56, parseFloat(el.style.left)));
       if (el.dataset.k === o.ans) { el.classList.add('right'); E.sparkleAt(parseFloat(el.style.left), 40, '💊'); E.ok(); setTimeout(() => el.classList.remove('right'), 600); }
       else { el.classList.add('wrong'); setTimeout(() => el.classList.remove('wrong'), 600); E.bad(); E.checkDead(); p.insertAdjacentHTML('beforeend', `<div class="feedback no">Khách cần <b class="zh">${o.ans}</b>. Bạn đưa <b class="zh">${el.dataset.k}</b>.</div>`); await E.button(p, 'Tiếp tục →'); }
       next();
@@ -341,7 +341,7 @@ window.PLAY = (function () {
   async function snowball(L) {
     const pool = E.lessonWords(12);
     const rounds = 10; let r = 0;
-    const p = stage('park', { meX: 10 });
+    const p = stage('park', { meX: 8 });
     const field = $('targets'); field.classList.add('field');
     while (r < rounds) {
       const w = pool[(r + Math.floor(Math.random() * pool.length)) % pool.length];
@@ -364,7 +364,7 @@ window.PLAY = (function () {
       const ls = E.shuffle(words).map((w, i) => {
         const el = document.createElement('div'); el.className = 'lantern-t';
         el.innerHTML = `<svg viewBox="0 0 60 80"><line x1="30" y1="0" x2="30" y2="10" stroke="#5a3520" stroke-width="2"/><ellipse cx="30" cy="40" rx="28" ry="30" fill="#d7263d"/><rect x="16" y="8" width="28" height="7" fill="#f5c542"/><rect x="16" y="66" width="28" height="7" fill="#f5c542"/><path d="M24,73 v6 M30,73 v7 M36,73 v6" stroke="#f5c542" stroke-width="2"/></svg><div class="lw"><span class="zh">${esc(w.zh)}</span>${E.S.diffKey === 'easy' ? `<small>${esc(w.py)}</small>` : ''}</div>`;
-        const st = { el, w, x: 18 + i * 20 + Math.random() * 6, y: 108 + Math.random() * 25, v: speed * (.75 + Math.random() * .5), wob: Math.random() * 6 };
+        const st = { el, w, x: 30 + i * 18 + Math.random() * 5, y: 108 + Math.random() * 25, v: speed * (.75 + Math.random() * .5), wob: Math.random() * 6 };
         el.style.left = st.x + '%'; el.style.top = st.y + '%'; field.appendChild(el);
         el.onpointerdown = e => { e.preventDefault(); if (!done) shoot(st); };
         return st;
@@ -409,20 +409,20 @@ window.PLAY = (function () {
     const total = days.length * 3; let step = 0;
     for (const day of days) {
       const p = stage('tvroom', { meX: 88 });
-      E.addNpc('王一雪', 62, null, 'anchor');
+      E.addNpc('王一雪', 64, null, 'anchor');
       const scr = document.querySelector('#stage svg #tvscreen');
       if (scr) scr.setAttribute('fill', '#13315c');
-      const fx = document.createElement('div'); fx.className = 'tvtemp'; fx.innerHTML = `<b>${day.d}</b> · 今天 ${day.t[0]}°C → 明天 ？`; $('props').appendChild(fx);
+      const fx = document.createElement('div'); fx.className = 'tvtemp'; fx.innerHTML = `<b>${day.d}</b><br>今天 ${day.t[0]}°C<br>明天 ？`; $('props').appendChild(fx);
       // 1. Thời tiết
       await E.ask(p, { kind: `📺 Bản tin ${day.d}`, q: who('王一雪', 'MC thời tiết') + 'Nghe dự báo rồi chọn thời tiết <b>ngày mai</b>.', zh: day.zh, py: day.py, vi: day.vi, hideZh: E.S.diffKey === 'hard',
         options: Object.entries(W).map(([k, v]) => ({ ok: k === day.w, html: `<img class="optimg" src="img/${v[3]}.jpg" alt=""><span class="zh">${v[0]}</span>${E.S.showPy ? `<small>${v[1]}</small>` : ''}` })), cols: 4, time: 40,
-        onPick: () => { fx.innerHTML = `<b>${day.d}</b> · 今天 ${day.t[0]}°C → 明天 ${day.t[1]}°C · <span class="zh">${W[day.w][0]}</span>`; } });
+        onPick: () => { fx.innerHTML = `<b>${day.d}</b><br>今天 ${day.t[0]}°C<br>明天 ${day.t[1]}°C · <span class="zh">${W[day.w][0]}</span>`; } });
       prog(++step, total);
       // 2. Mặc gì / làm gì
       await E.ask(p, { kind: '🧥 Chuẩn bị', q: `Ngày mai: <b class="zh">${W[day.w][0]}</b>, ${day.t[1]}°C. Bạn nên làm gì?`, zh: day.zh, py: day.py, vi: day.vi, autoSpeak: false,
         options: day.opts.map(k => ({ ok: k === day.ans, html: `<span class="optav">${Avatar.render(Object.assign({}, E.S.avatar, OUT[k].cfg))}</span><span class="zh">${OUT[k].zh}</span>${E.S.showPy ? `<small>${OUT[k].py}</small>` : ''}${E.D().vi ? `<small class="ovi">${OUT[k].vi}</small>` : ''}` })), cols: 3, time: 40,
         onPick: (r, op) => { E.setMe(OUT[day.ans].cfg); } });
-      E.walkTo(40); wxFx(day.w);
+      E.walkTo(17); wxFx(day.w);
       prog(++step, total);
       // 3. So sánh nhiệt độ
       const [a, b] = day.t; const diff = Math.abs(a - b); const colder = b < a;
@@ -593,11 +593,11 @@ window.PLAY = (function () {
     const p = stage('flowershop', { meX: 10 });
     E.addNpc('老板', 88);
     const BQ = [['白色', '#ffffff', 80, 'trắng'], ['红色', '#e53935', 120, 'đỏ'], ['黄色', '#ffd54f', 100, 'vàng'], ['粉色', '#f48fb1', 90, 'hồng']];
-    const els = E.shuffle(BQ).map((b, i) => target(`<div class="ic bq">${ICON.bouquet(b[1])}</div><div class="l">${b[0]}的花</div><div class="price">${b[2]}块</div>`, 20 + i * 18, 52, 'shelf-item', { c: b[0] }));
+    const els = E.shuffle(BQ).map((b, i) => target(`<div class="ic bq">${ICON.bouquet(b[1])}</div><div class="l">${b[0]}的花</div><div class="price">${b[2]}块</div>`, 31 + i * 15.5, 52, 'shelf-item', { c: b[0] }));
     await E.talk(p, [{ who: '老板', ...T('欢迎！你想买什么花？', 'Huānyíng! Nǐ xiǎng mǎi shénme huā?', 'Chào mừng! Cháu muốn mua hoa gì?') }, { me: true, ...T('我想送给王老师一些花。', 'Wǒ xiǎng sòng gěi Wáng lǎoshī yìxiē huā.', 'Cháu muốn tặng cô Vương ít hoa.') }]);
     promptBox(p, '💐 Chọn hoa', `${who('白家月', 'tin nhắn')}Đọc tin nhắn rồi bấm vào bó hoa phù hợp.`, '王老师最喜欢白色的花。', 'Wáng lǎoshī zuì xǐhuan báisè de huā.', 'Cô Vương thích hoa màu trắng nhất.', E.S.diffKey === 'hard');
     let el = await tapOne(els);
-    await E.walkTo(parseFloat(el.style.left));
+    E.anim('jump');
     if (el.dataset.c === '白色') { el.classList.add('right'); E.ok(); E.setMe({ handAcc: 'hoa' }); }
     else { el.classList.add('wrong'); E.bad(); E.checkDead(); els.find(e => e.dataset.c === '白色').classList.add('right'); await E.feedback(p, false, 'Cô thích <b class="zh">白色</b> (màu trắng) nhất.', true); }
     next();
@@ -629,9 +629,9 @@ window.PLAY = (function () {
     const p = stage('classroom', { meX: 8 });
     const tg = $('targets');
     tg.innerHTML = `
-      <div class="furn desk" style="left:20%;"><div class="top" data-loc="desk-top"></div><div class="body"><div class="drawer" data-box="drawer">抽屉<div class="inside" data-loc="drawer"></div></div></div><div class="flab">桌子</div></div>
-      <div class="furn chair" style="left:52%;"><div class="seat"></div><div class="bagbox" data-box="bag"><span class="bagimg">${ICON.bag}</span><div class="inside" data-loc="bag"></div><div class="flab">书包</div></div><div class="flab" style="top:100%">椅子</div></div>
-      <div class="furn tdesk" style="left:72%;"><div class="top" data-loc="t-top"></div><div class="body"></div><div class="flab">讲台</div></div>`;
+      <div class="furn desk" style="left:37%;"><div class="top" data-loc="desk-top"></div><div class="body"><div class="drawer" data-box="drawer">抽屉<div class="inside" data-loc="drawer"></div></div></div><div class="flab">桌子</div></div>
+      <div class="furn chair" style="left:60%;"><div class="seat"></div><div class="bagbox" data-box="bag"><span class="bagimg">${ICON.bag}</span><div class="inside" data-loc="bag"></div><div class="flab">书包</div></div><div class="flab" style="top:100%">椅子</div></div>
+      <div class="furn tdesk" style="left:81%;"><div class="top" data-loc="t-top"></div><div class="body"></div><div class="flab">讲台</div></div>`;
     const place = { 'desk-top': ['notebook', 'phone'], drawer: ['book', 'cup'], bag: ['notebook', 'phone'], 't-top': ['flower', 'cup'] };
     const NAME = { notebook: '本子', phone: '手机', book: '书', cup: '咖啡杯', flower: '花' };
     Object.entries(place).forEach(([loc, ks]) => { const c = tg.querySelector(`[data-loc="${loc}"]`); ks.forEach(k => { const b = document.createElement('button'); b.className = 'item'; b.dataset.k = k; b.dataset.loc = loc; b.innerHTML = ICON[k] + `<span>${NAME[k]}</span>`; c.appendChild(b); }); });
@@ -650,7 +650,7 @@ window.PLAY = (function () {
       const g = E.G;
       promptBox(p, `🔍 Tìm đồ (${step + 1}/${Q.length})`, `${who(q.who)}Mở ngăn bàn 抽屉 hoặc cặp 书包 nếu cần, rồi bấm đúng đồ vật.`, q.zh, q.py, q.vi, E.S.diffKey === 'hard');
       const el = await tapOne([...tg.querySelectorAll('.item')]); E.alive(g);
-      await E.walkTo(Math.min(85, el.getBoundingClientRect().left / $('stage').getBoundingClientRect().width * 100));
+      E.anim('jump');
       if (el.dataset.k === q.k && el.dataset.loc === q.loc) { el.classList.add('right'); E.ok(); await E.feedback(p, true, `<b class="zh">${esc(q.zh)}</b>`); el.classList.remove('right'); }
       else { el.classList.add('wrong'); E.bad(); const r = tg.querySelector(`.item[data-k="${q.k}"][data-loc="${q.loc}"]`); r.closest('[data-box]') && r.closest('[data-box]').classList.add('open'); r.classList.add('right');
         await E.feedback(p, false, `Đồ cần tìm ở <b class="zh">${q.loc === 'bag' ? '书包里面' : q.loc === 'drawer' ? '桌子里面' : q.loc === 'desk-top' ? '桌子上面' : '讲台上面'}</b>. 上面 = ở trên, 里面 = bên trong.`, true); el.classList.remove('wrong'); r.classList.remove('right'); }
