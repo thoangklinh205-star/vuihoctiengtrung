@@ -119,13 +119,14 @@
     $app.innerHTML = `<div class="screen">
       <div class="top"><button class="meb" id="me" aria-label="Đổi nhân vật">${head(S.avatar)}</button>
         <div class="stat">⭐ ${stars}</div><div class="stat">🏅 ${total}</div>
-        <button class="icon" id="rank" aria-label="Bảng xếp hạng">🏆</button><button class="icon" id="set" aria-label="Cài đặt">⚙️</button></div>
-      <div class="body path" id="pathbody"><div class="hero"><b>Lộ trình Bắc Kinh</b> <span class="zh">北京之路</span><small>HSK2 · Bài 11–13 · Mức ${D().name}</small></div>${html}<div class="pad"></div></div></div>`;
+        <button class="icon" id="bothu2" aria-label="Ôn bộ thủ">🀄</button><button class="icon" id="rank" aria-label="Bảng xếp hạng">🏆</button><button class="icon" id="set" aria-label="Cài đặt">⚙️</button></div>
+      <div class="body path" id="pathbody"><div class="hero"><b>Lộ trình Bắc Kinh</b> <span class="zh">北京之路</span><small>HSK2 · Bài 11–13 · Mức ${D().name}</small></div>${html}<div class="unit bothu"><div><b>Ôn bộ thủ</b><span class="zh">部首</span><small>Dễ: bài bộ thủ · Khó: ghép chữ thành từ</small></div><button class="btn white" id="bothu">🀄 Chơi</button></div><div class="pad"></div></div></div>`;
     $app.querySelectorAll('.node').forEach(b => b.addEventListener('click', () => {
       const L = LEVELS[Number(b.dataset.n) - 1];
       if (!unlocked(L.n)) { Sound.sfx('bad'); b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 250); return; }
       Sound.sfx('click'); intro(L);
     }));
+    ['bothu', 'bothu2'].forEach(id => document.getElementById(id).addEventListener('click', () => { Sound.sfx('click'); BoThu.open({ set: 'bk', speak: Sound.speak, sfx: Sound.sfx }); }));
     $app.querySelectorAll('[data-vocab]').forEach(b => b.addEventListener('click', () => vocabSheet(Number(b.dataset.vocab))));
     document.getElementById('me').addEventListener('click', () => pick(false));
     document.getElementById('rank').addEventListener('click', showRank);

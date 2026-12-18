@@ -145,7 +145,7 @@
       <div class="who"><h2>${esc(st.user.displayName)}</h2>
         <div class="pills"><span class="pill2">🏅 ${sm.totalScore}</span><span class="pill2">⭐ ${sm.stars}/${LEVELS.length * 3}</span><span class="pill2">🗺️ ${sm.completed}/${LEVELS.length}</span>
         ${free ? `<select id="dsel" class="pill2">${Object.entries(DIFF).map(([k, v]) => `<option value="${k}" ${S.diffKey === k ? 'selected' : ''}>${v.name} · ${'❤️'.repeat(v.lives)}</option>`).join('')}</select>` : `<span class="pill2">${D().name} · ${'❤️'.repeat(D().lives)}</span>`}</div></div>
-      <div class="toolbar"><button class="white" id="edit">🧥 Nhân vật</button><button class="gold" id="rank">🏆 Xếp hạng</button></div></div>
+      <div class="toolbar"><button class="white" id="edit">🧥 Nhân vật</button><button class="gold" id="rank">🏆 Xếp hạng</button><button class="white" id="bothu">🀄 Ôn bộ thủ</button></div></div>
       ${cur ? `<button class="green bigplay" id="play">▶ Chơi tiếp: Ải ${cur.n} · ${esc(cur.title)}</button>` : ''}
       ${groups.map(g => `<div class="lesson-row"><div class="lesson-h">${LESSON_NAME[g.ls]}</div><div class="road r${g.items.length}">${g.items.map(l => { const L = st.levels[l.n]; const ok = unlocked(l.n); const stars = L ? L.stars : 0;
         return `<div class="node ${ok ? '' : 'locked'} ${l.boss ? 'boss' : ''} ${cur && cur.n === l.n ? 'current' : ''}" data-n="${l.n}" title="${esc(l.day)} · ${esc(l.title)}">
@@ -158,6 +158,7 @@
     document.getElementById('edit').onclick = document.getElementById('av').onclick = () => creator(false);
     document.getElementById('style').onclick = async () => { S.avatar.artStyle = styleName() === 'dongho' ? 'chibi' : 'dongho'; applyStyle(); await api(`/api/games/${GID}/avatar`, { method: 'PUT', body: { avatar: S.avatar } }); map(); };
     document.getElementById('rank').onclick = showRank;
+    document.getElementById('bothu').onclick = () => { Sound.sfx('click'); BoThu.open({ set: 'bk', speak: Sound.speak, sfx: Sound.sfx }); };
     document.getElementById('home').onclick = () => location.href = '/';
     document.getElementById('snd').onclick = () => { Sound.music = !Sound.music; map(); };
     const ds = document.getElementById('dsel');

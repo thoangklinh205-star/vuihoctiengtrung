@@ -163,6 +163,15 @@ Bản gọn cho học sinh chơi trên điện thoại: màn hình dọc, chỉ 
 
 Độ khó: Dễ (5 tim, hiện pinyin), Vừa (3 tim, chạm để xem pinyin), Khó (3 tim, bóng rơi nhanh hơn, ít thời gian hơn). Học sinh có thể bật/tắt pinyin trong ⚙️.
 
+## 5d. Phần “Ôn bộ thủ” 部首 (có trong cả 3 trò chơi)
+
+- Mở bằng nút **🀄 Ôn bộ thủ** trên bản đồ (game Tết, game Bắc Kinh) hoặc nút 🀄 trên thanh trên cùng / thẻ cuối lộ trình (game Lộ trình).
+- **Dễ · Bài bộ thủ:** nhìn chữ, chọn lá bài bộ thủ đúng (lá bài có tên Hán Việt và nghĩa bộ thủ); xen kẽ câu ngược lại: cho bộ thủ, chọn chữ có bộ thủ đó.
+- **Khó · Ghép chữ thành từ:** từ bị thiếu một chữ, học sinh chọn bộ thủ + phần còn lại để ghép đúng chữ đó (lá bài không ghi tên bộ thủ).
+- Mỗi ván 10 lượt, 3 tim; sai lần đầu mất 1 tim và được thử lại, sai lần hai thì hiện đáp án và giải thích. Có “Bảng bộ thủ” để xem lại.
+- Chữ dùng: game Tết 30 chữ (Bài 14–15 + từ Tết), hai game Bắc Kinh 39 chữ (Bài 11–13 + từ phụ trợ). Dữ liệu ở `public/shared/bo-thu.js` (SETS), thêm game mới chỉ cần thêm một bộ chữ.
+- Điểm cao nhất của phần này lưu trên máy học sinh, không tính vào bảng xếp hạng.
+
 ## 6. Thêm trò chơi mới sau này
 
 **Cách đơn giản nhất:** nhắn Claude trong dự án này (ví dụ: “làm thêm game cho Bài 16–17, chủ đề Trung thu”) kèm file bài giảng. Claude sẽ làm game và đưa thẳng lên GitHub; Render tự cập nhật sau vài phút. Game mới tự hiện trong trang quản trị, bạn chỉ cần vào **🏫 Lớp học**, chọn lớp và tick vào trò chơi đó. Tài khoản, lớp và điểm cũ giữ nguyên.
