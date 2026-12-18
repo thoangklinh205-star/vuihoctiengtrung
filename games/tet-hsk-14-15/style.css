@@ -34,7 +34,7 @@ button:disabled{opacity:.5;cursor:default}
 .prop{position:absolute;font-size:clamp(20px,4vw,40px);transform:translate(-50%,-50%);transition:opacity .5s,transform .5s}
 .prop.hidden{opacity:0;transform:translate(-50%,-50%) scale(.2)}
 .prop.pop{animation:popIn .6s}
-.target{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;cursor:pointer;background:rgba(255,255,255,.86);border:3px solid var(--gold);border-radius:16px;padding:4px 8px 6px;min-width:70px;transition:transform .15s;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.target{position:absolute;z-index:4;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;cursor:pointer;background:rgba(255,255,255,.86);border:3px solid var(--gold);border-radius:16px;padding:4px 8px 6px;min-width:70px;transition:transform .15s;box-shadow:0 4px 0 rgba(0,0,0,.15)}
 .target:hover{transform:translate(-50%,-50%) scale(1.08)}
 .target .e{font-size:clamp(26px,5vw,48px);line-height:1.1}
 .target .big{font-family:var(--zh);font-size:clamp(30px,5.5vw,56px);color:var(--red);font-weight:800;line-height:1.1}

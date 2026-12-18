@@ -200,6 +200,16 @@
     const pt = document.getElementById('pet'); if (pt) { pt.style.left = (x < cur ? x + 8 : x - 8) + '%'; pt.classList.add('hop'); setTimeout(() => pt.classList.remove('hop'), 1200); }
     await sleep(820); m.classList.remove('walk');
   }
+  // Chỗ đứng gần vị trí mong muốn nhất mà không che thẻ nào trong cảnh
+  function freeX(prefer, xs) {
+    let best = null, bestCost = 1e9;
+    for (let x = 6; x <= 94; x += 1) {
+      const gap = Math.min(...xs.map(t => Math.abs(t - x)), 99);
+      const cost = gap >= 12 ? Math.abs(x - prefer) : 1000 - gap * 10;
+      if (cost < bestCost) { bestCost = cost; best = x; }
+    }
+    return best;
+  }
   function anim(cls) { const m = meEl(); if (!m) return; const pt = document.getElementById('pet'); if (pt && cls !== 'sad') { pt.classList.remove('hop'); void pt.offsetWidth; pt.classList.add('hop'); } m.classList.remove('jump', 'act', 'sad'); void m.offsetWidth; m.classList.add(cls); setTimeout(() => m.classList.remove(cls), 800); }
   function sparkleAt(x, y, e) { const st = document.getElementById('stage'); if (!st) return; for (let i = 0; i < 3; i++) { const s = document.createElement('div'); s.className = 'sparkle'; s.textContent = e || '✨'; s.style.left = (x + (i - 1) * 4) + '%'; s.style.top = (y - i * 3) + '%'; s.style.animationDelay = i * .12 + 's'; st.appendChild(s); setTimeout(() => s.remove(), 1500); } }
   function say(text, side, x) {
@@ -418,6 +428,7 @@
       let step = 0;
       const tg = document.getElementById('targets');
       const showVi = DIFF[S.diffKey].vi;
+      walkTo(freeX(parseFloat(meEl().style.left) || 12, task.targets.map(x => x.x)));
       tg.innerHTML = task.targets.map(t => `<div class="target" data-id="${t.id}" style="left:${t.x}%;top:${t.y}%">${t.big ? `<div class="big">${t.big}</div>` : `<div class="e">${t.e}</div><div class="l">${esc(t.zh)}</div>`}${DIFF[S.diffKey].py === 'show' && !t.big ? `<div class="p">${esc(t.py)}</div>` : ''}${showVi ? `<div class="v">${esc(t.vi)}</div>` : ''}</div>`).join('');
       const drawPrompt = () => {
         const s = task.steps[step];
@@ -431,7 +442,7 @@
       tg.querySelectorAll('.target').forEach(el => el.onclick = async () => {
         if (busy) return; busy = true;
         const id = el.dataset.id; const t = task.targets.find(x => x.id === id);
-        await walkTo(Math.max(8, Math.min(88, t.x)));
+        await walkTo(freeX(t.x, task.targets.map(x => x.x)));
         if (id === task.answers[step]) {
           el.classList.add('right'); anim('act'); sparkleAt(t.x, t.y - 10, '✨'); Sound.sfx('step');
           if (t.zh) Sound.speak(t.zh);
