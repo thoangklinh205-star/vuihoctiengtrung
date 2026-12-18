@@ -128,6 +128,28 @@ Mỗi ải có 3 phần: **Hội thoại** (nghe từng câu hoặc cả đoạn
 
 ---
 
+## 5b. Nội dung trò chơi “Một tuần ở Bắc Kinh” (HSK2 Bài 11–13)
+
+Học sinh vào vai du học sinh Việt Nam ở Bắc Kinh mùa đông (dành cho lớp 8–12). Mỗi ải là một kiểu chơi khác nhau:
+
+| Ải | Bài | Kiểu chơi |
+|---|---|---|
+| 1 | 11 | Nối cặp từ vựng (nối hai ô giống nhau) |
+| 2 | 11 | Nhập vai: đau đầu ở ký túc xá, cô Vương chở đến bệnh viện khám |
+| 3 | 11 | Hiệu thuốc: đọc hướng dẫn, mua thuốc |
+| 4 | 11 | “Ai đang làm gì?” ở căng tin (着) |
+| 5 | 12 | Ném bóng tuyết trúng từ đúng |
+| 6 | 12 | Bản tin thời tiết |
+| 7 | 12 | Tàu điện ngầm: xuống đúng ga, tìm đúng tòa nhà (楼) |
+| 8 | 12 | Đường đua so sánh (比, 没有…那么) |
+| 9 | 13 | Lật thẻ trí nhớ |
+| 10 | 13 | Tiệm hoa: chọn hoa, trả giá, trả tiền |
+| 11 | 13 | Truy tìm đồ trong lớp (上面 / 里面, 洗手间) |
+| 12 | 13 | Viết thiệp năm mới (希望, 新年快乐) |
+| 13 | 11–13 | Ải trùm: trả lời nhanh trộn cả 3 bài, có bảng xếp hạng |
+
+Nhớ vào trang quản trị để **cấp quyền chơi trò mới** cho học sinh (giống trò Tết).
+
 ## 6. Thêm trò chơi mới sau này
 
 **Cách đơn giản nhất:** nhắn Claude trong dự án này (ví dụ: “làm thêm game cho Bài 16–17, chủ đề Trung thu”) kèm file bài giảng. Claude sẽ làm game và đưa thẳng lên GitHub; Render tự cập nhật sau vài phút. Game mới tự hiện trong trang quản trị, bạn chỉ cần vào **🎯 Giao trò chơi** để mở cho lớp. Tài khoản, lớp và điểm cũ giữ nguyên.

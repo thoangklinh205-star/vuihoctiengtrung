@@ -1,0 +1,12 @@
+{
+  "title": "Một tuần ở Bắc Kinh (HSK2 Bài 11–13)",
+  "short": "Bắc Kinh Bài 11–13",
+  "subtitle": "北京的一个星期",
+  "description": "Du học sinh Việt sống một tuần mùa đông ở Bắc Kinh trước Tết Dương lịch: ốm và đi khám, đi tàu điện ngầm, thi chạy, mua hoa tặng cô. 12 ải trò chơi khác nhau + ải trùm, học Bài 11, 12, 13 (HSK2).",
+  "levels": 13,
+  "order": 2,
+  "maxScorePerLevel": 8000,
+  "tags": ["HSK2", "Bài 11", "Bài 12", "Bài 13"],
+  "cover": { "emoji": "❄️🚇💐", "bg": "linear-gradient(135deg,#13315c,#1e6fd9 55%,#c8102e)" },
+  "levelNames": ["Nối cặp từ vựng", "Ốm ở ký túc xá", "Hiệu thuốc đầu ngõ", "Ai đang làm gì?", "Ném bóng tuyết trúng từ", "Bản tin thời tiết", "Đi tàu điện ngầm", "Đường đua so sánh", "Lật thẻ trí nhớ", "Tiệm hoa", "Truy tìm đồ trong lớp", "Viết thiệp năm mới", "Ải trùm: Đếm ngược năm mới"]
+}
