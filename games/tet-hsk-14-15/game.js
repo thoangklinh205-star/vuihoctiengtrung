@@ -157,7 +157,7 @@
         <div class="pills"><span class="pill2">🏅 ${sm.totalScore}</span><span class="pill2">⭐ ${sm.stars}/30</span><span class="pill2">🗺️ ${sm.completed}/10</span>
         ${free ? `<select id="dsel" class="pill2">${Object.entries(DIFF).map(([k, v]) => `<option value="${k}" ${S.diffKey === k ? 'selected' : ''}>${v.name} · ${'❤️'.repeat(v.lives)}</option>`).join('')}</select>` : `<span class="pill2">${DIFF[S.diffKey].name} · ${'❤️'.repeat(DIFF[S.diffKey].lives)}</span>`}</div></div>
       <div class="toolbar"><button class="white" id="edit">👗 Nhân vật</button><button class="gold" id="rank">🏆 Xếp hạng</button></div></div>
-      ${cur ? `<button class="green bigplay" id="play">▶ Chơi tiếp: Ải ${cur.n} · ${esc(cur.title)}</button>` : ''}
+      ${cur ? `<button class="green bigplay" id="play">▶ Chơi tiếp: Ải ${cur.n} · ${esc(cur.title)}</button>` : ''}<button class="bothu-big" id="bothu"><span class="bi">🀄</span><span class="bt"><b>Học bộ thủ <span class="zh">部首</span></b><small>Dễ: bài bộ thủ · Khó: ghép chữ thành từ</small></span><span class="ba">▶</span></button>
       <div class="road">${LEVELS.map((l, i) => { const L = st.levels[l.n]; const ok = unlocked(l.n); const stars = L ? L.stars : 0;
         return `<div class="node ${ok ? '' : 'locked'} ${l.boss ? 'boss' : ''} ${cur && cur.n === l.n ? 'current' : ''} ${i % 2 ? 'down' : ''}" data-n="${l.n}" title="${esc(l.date)} · ${esc(l.title)}">
         ${cur && cur.n === l.n ? `<div class="me-av">${avSvg({ head: true })}</div>` : ''}
@@ -169,6 +169,7 @@
     document.getElementById('edit').onclick = document.getElementById('av').onclick = () => creator(false);
     document.getElementById('style').onclick = async () => { S.avatar.artStyle = styleName() === 'dongho' ? 'chibi' : 'dongho'; applyStyle(); await api(`/api/games/${GID}/avatar`, { method: 'PUT', body: { avatar: S.avatar } }); map(); };
     document.getElementById('rank').onclick = showRank;
+    document.getElementById('bothu').onclick = () => { Sound.sfx('click'); BoThu.open({ set: 'tet', speak: Sound.speak, sfx: Sound.sfx }); };
     document.getElementById('home').onclick = () => location.href = '/';
     document.getElementById('snd').onclick = () => { Sound.music = !Sound.music; map(); };
     const ds = document.getElementById('dsel');
