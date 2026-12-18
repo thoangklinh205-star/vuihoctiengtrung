@@ -285,7 +285,7 @@ async function handleApi(req, res, url) {
   if (p === '/api/me/password' && m === 'POST') {
     if (!checkPassword(user, body.oldPassword || '')) return send(res, 400, { error: 'Mật khẩu cũ không đúng' });
     if (String(body.newPassword || '').length < 6) return send(res, 400, { error: 'Mật khẩu mới tối thiểu 6 ký tự' });
-    Object.assign(user, hashPassword(body.newPassword)); save();
+    Object.assign(user, hashPassword(body.newPassword)); delete user.pw; user.pwChangedBySelf = true; save();
     return send(res, 200, { ok: true });
   }
 
@@ -362,7 +362,7 @@ async function handleApi(req, res, url) {
     if (!needAdmin()) return;
     if (p === '/api/admin/users' && m === 'GET') {
       return send(res, 200, { users: db.users.map(u => {
-        const pu = publicUser(u); pu.progress = {}; pu.effective = {}; for (const g of GAMES) pu.effective[g.id] = accessFor(u, g.id);
+        const pu = publicUser(u); pu.pw = u.role === 'student' ? (u.pw || '') : ''; pu.pwSelf = !!u.pwChangedBySelf; pu.progress = {}; pu.effective = {}; for (const g of GAMES) pu.effective[g.id] = accessFor(u, g.id);
         for (const [gid, pr] of Object.entries(db.progress[u.id] || {})) pu.progress[gid] = summarize(pr);
         return pu; }) });
     }
@@ -378,6 +378,7 @@ async function handleApi(req, res, url) {
         const { salt, hash } = hashPassword(pw);
         const u = { id: newId(), username, displayName: String(it.displayName || username).slice(0, 60), role: it.role === 'admin' ? 'admin' : 'student',
           className: ensureClass(it.className), salt, hash, createdAt: Date.now(), access: {} };
+        if (u.role === 'student') u.pw = pw; // giáo viên xem lại được mật khẩu do mình cấp
         db.users.push(u); created.push({ username, displayName: u.displayName, className: u.className, password: pw });
       }
       save();
@@ -411,6 +412,7 @@ async function handleApi(req, res, url) {
       const u = db.users.find(x => x.id === mm[1]); if (!u) return send(res, 404, { error: 'Không thấy' });
       const pw = body.password && String(body.password).length >= 4 ? String(body.password) : randomPassword();
       Object.assign(u, hashPassword(pw));
+      if (u.role === 'student') u.pw = pw; else delete u.pw; delete u.pwChangedBySelf;
       for (const [k, s] of Object.entries(db.sessions)) if (s.uid === u.id) delete db.sessions[k];
       save(); return send(res, 200, { password: pw });
     }

@@ -92,12 +92,12 @@ function classDetail(c) {
     <p class="muted" style="font-size:12px;margin-top:6px">Độ khó: Dễ 5 mạng, luôn hiện pinyin · Vừa 3 mạng, bấm mới hiện pinyin · Khó 2 mạng, ẩn pinyin, 30 giây/câu · “Học viên tự chọn” để các em tự chọn.</p>
 
     <h3 class="sec-t">👩‍🎓 Học viên (${members.length}) <span style="flex:1"></span><button class="small" id="addm">➕ Thêm học viên</button><button class="small gold" id="newst">📋 Tạo tài khoản mới</button></h3>
-    ${members.length ? `<div class="scroll" style="max-height:50vh"><table><thead><tr><th>Họ tên</th><th>Tên đăng nhập</th>${GAMES.filter(g => (c.games[g.id])).map(g => `<th>${esc(g.short || g.title)}</th>`).join('')}<th>Lần cuối vào</th><th></th></tr></thead><tbody>
-      ${members.map(u => `<tr><td><b>${esc(u.displayName)}</b></td><td><code>${esc(u.username)}</code></td>
+    ${members.length ? `<div class="scroll" style="max-height:50vh"><table><thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Mật khẩu</th>${GAMES.filter(g => (c.games[g.id])).map(g => `<th>${esc(g.short || g.title)}</th>`).join('')}<th>Lần cuối vào</th><th></th></tr></thead><tbody>
+      ${members.map(u => `<tr><td><b>${esc(u.displayName)}</b></td><td><code>${esc(u.username)}</code></td><td>${pwCell(u)}</td>
         ${GAMES.filter(g => c.games[g.id]).map(g => { const d = u.effective[g.id]; const pr = u.progress[g.id]; const own = u.access[g.id];
           return `<td>${d ? `<span class="pill ${d}">${DIFF[d]}</span> ${pr ? `${pr.completed}/${g.levels}` : '<span class="muted">chưa chơi</span>'}` : '<span class="muted">không</span>'}${own ? ' <span title="Đã chỉnh riêng cho học viên này">✳️</span>' : ''}</td>`; }).join('')}
         <td class="muted">${fmtDate(u.lastLogin)}</td>
-        <td style="white-space:nowrap"><button class="small ghost" data-e="${u.id}">Sửa</button> <button class="small gray" data-rm="${u.id}">Bỏ khỏi lớp</button></td></tr>`).join('')}</tbody></table></div>
+        <td style="white-space:nowrap"><button class="small ghost" data-e="${u.id}">Sửa</button> <button class="small gold" data-p="${u.id}">Đặt lại MK</button> <button class="small gray" data-rm="${u.id}">Bỏ khỏi lớp</button></td></tr>`).join('')}</tbody></table></div>
       <p class="muted" style="font-size:12px">✳️ = học viên có cài đặt riêng (chỉnh trong nút Sửa). Tick lại trò chơi ở trên sẽ đưa cả lớp về theo cài đặt của lớp.</p>` : '<p class="muted">Lớp chưa có học viên.</p>'}
     <div class="row" style="margin-top:12px"><button class="small ghost" id="prog">📈 Xem tiến độ lớp</button><button class="small ghost" id="rank">🏆 Xếp hạng lớp</button></div></div>`;
 
@@ -111,6 +111,8 @@ function classDetail(c) {
     cb.onchange = saveIt; sel.onchange = saveIt;
   });
   el.querySelectorAll('[data-e]').forEach(b => b.onclick = () => editUser(b.dataset.e, 'classes'));
+  el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => resetPw(b.dataset.p));
+  el.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Đã chép: ' + b.dataset.copy); } catch { toast(b.dataset.copy); } });
   el.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { await api(`/api/admin/classes/${enc}/members`, { method: 'POST', body: { remove: [b.dataset.rm] } }); toast('Đã bỏ khỏi lớp'); show('classes'); });
   document.getElementById('addm').onclick = () => addMembers(c.name);
   document.getElementById('newst').onclick = () => bulkAdd(c.name);
@@ -137,27 +139,53 @@ function addMembers(name) {
 }
 
 // ---------- Học viên ----------
+function pwCell(u) {
+  if (u.role !== 'student') return '<span class="muted">—</span>';
+  if (u.pw) return `<code class="pw">${esc(u.pw)}</code> <button class="small gray icon-b" data-copy="${esc(u.username)} / ${esc(u.pw)}" title="Chép tên đăng nhập và mật khẩu">📋</button>`;
+  return `<span class="muted" style="font-size:12px">${u.pwSelf ? 'Học viên đã tự đổi' : 'Chưa lưu'} · bấm “Đặt lại MK”</span>`;
+}
+function classCsv(name, list) {
+  const csv = '\ufeffHọ tên,Tên đăng nhập,Mật khẩu,Lớp\r\n' + list.map(u => [u.displayName, u.username, u.pw || '(học viên tự đổi / chưa lưu)', u.className].map(x => `"${String(x || '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  return URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+}
 function tabUsers() {
   body.innerHTML = `<div class="card">
     <div class="toolbar"><button id="add">➕ Thêm học viên</button><button class="gold" id="bulk">📋 Thêm hàng loạt</button>
     <input id="q" placeholder="🔍 Tìm tên..." style="width:200px"><select id="cf">${classOpts('', 'Tất cả lớp')}</select>
-    <span class="muted" id="cnt"></span></div><div class="scroll" id="tbl"></div></div>`;
+    <span class="muted" id="cnt"></span></div>
+    <p class="muted" style="font-size:13px;margin:0 0 10px">Mật khẩu hiện ở đây là mật khẩu do cô cấp. Nếu học viên tự đổi mật khẩu thì cô không xem được nữa, chỉ cần bấm “Đặt lại MK” để cấp mật khẩu mới.</p>
+    <div id="tbl"></div></div>`;
   const render = () => {
     const q = document.getElementById('q').value.toLowerCase(), cf = document.getElementById('cf').value;
-    const list = USERS.filter(u => (!cf || u.className === cf) && (!q || (u.displayName + ' ' + u.username).toLowerCase().includes(q)));
-    document.getElementById('cnt').textContent = `${list.filter(u => u.role === 'student').length} học viên`;
-    document.getElementById('tbl').innerHTML = `<table><thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Lớp</th><th>Vai trò</th><th>Trò chơi được giao</th><th>Lần cuối vào</th><th></th></tr></thead><tbody>
-    ${list.map(u => `<tr style="${u.disabled ? 'opacity:.5' : ''}"><td><b>${esc(u.displayName)}</b>${u.disabled ? ' <span class="pill">đã khoá</span>' : ''}</td><td><code>${esc(u.username)}</code></td><td>${esc(u.className)}</td>
-      <td>${u.role === 'admin' ? '👑 Giáo viên' : 'Học viên'}</td>
-      <td>${u.role === 'admin' ? 'Tất cả' : GAMES.map(g => { const d = u.effective[g.id]; const ok = !!d;
-        const pr = u.progress[g.id]; return ok ? `<span class="pill ${d}" title="${esc(g.title)}">${esc(g.short || g.title)} · ${DIFF[d] || d}${pr ? ` · ${pr.completed}/${g.levels}` : ''}</span>` : ''; }).join(' ') || '<span class="muted">Chưa có</span>'}</td>
+    const match = u => (!q || (u.displayName + ' ' + u.username).toLowerCase().includes(q));
+    const studs = USERS.filter(u => u.role === 'student' && match(u) && (!cf || u.className === cf));
+    document.getElementById('cnt').textContent = `${studs.length} học viên`;
+    const groups = (cf ? [cf] : classes()).map(n => [n, studs.filter(u => u.className === n)]);
+    if (!cf) groups.push(['', studs.filter(u => !u.className)]);
+    const admins = cf ? [] : USERS.filter(u => u.role === 'admin' && match(u));
+    const row = u => `<tr style="${u.disabled ? 'opacity:.5' : ''}"><td><b>${esc(u.displayName)}</b>${u.disabled ? ' <span class="pill">đã khoá</span>' : ''}</td><td><code>${esc(u.username)}</code></td><td>${pwCell(u)}</td>
+      <td>${u.role === 'admin' ? 'Tất cả' : GAMES.map(g => { const d = u.effective[g.id]; const pr = u.progress[g.id]; return d ? `<span class="pill ${d}" title="${esc(g.title)}">${esc(g.short || g.title)} · ${DIFF[d] || d}${pr ? ` · ${pr.completed}/${g.levels}` : ''}</span>` : ''; }).join(' ') || '<span class="muted">Chưa có</span>'}</td>
       <td class="muted">${fmtDate(u.lastLogin)}</td>
-      <td style="white-space:nowrap"><button class="small ghost" data-e="${u.id}">Sửa</button> <button class="small gold" data-p="${u.id}">Đặt lại MK</button></td></tr>`).join('')}</tbody></table>`;
+      <td style="white-space:nowrap"><button class="small ghost" data-e="${u.id}">Sửa</button> <button class="small gold" data-p="${u.id}">Đặt lại MK</button></td></tr>`;
+    const head = `<thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Mật khẩu</th><th>Trò chơi được giao</th><th>Lần cuối vào</th><th></th></tr></thead>`;
+    document.getElementById('tbl').innerHTML = groups.filter(([n, l]) => l.length || (cf && n)).map(([n, l]) => `<div class="ugroup">
+      <div class="ugroup-h"><h3>${n ? '🏫 ' + esc(n) : '❔ Chưa xếp lớp'} <span class="muted" style="font-size:14px;font-weight:400">${l.length} học viên</span></h3>
+      <span class="row" style="gap:8px">${l.some(u => !u.pw) ? `<button class="small gold" data-fill="${esc(n)}">🔑 Cấp mật khẩu cho ${l.filter(u => !u.pw).length} em chưa có</button>` : ''}
+      ${l.length ? `<a class="btn small-a" href="${classCsv(n, l)}" download="${esc(n || 'chua-xep-lop')}-tai-khoan.csv">⬇️ Tải danh sách tài khoản (Excel)</a>` : ''}</span></div>
+      ${l.length ? `<div class="scroll" style="max-height:none"><table>${head}<tbody>${l.map(row).join('')}</tbody></table></div>` : '<p class="muted">Không có học viên.</p>'}</div>`).join('') +
+      (admins.length ? `<div class="ugroup"><div class="ugroup-h"><h3>👑 Giáo viên</h3></div><div class="scroll" style="max-height:none"><table>${head}<tbody>${admins.map(row).join('')}</tbody></table></div></div>` : '');
     document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => editUser(b.dataset.e));
     document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => resetPw(b.dataset.p));
+    document.querySelectorAll('[data-fill]').forEach(b => b.onclick = async () => {
+      const list = studs.filter(u => u.className === b.dataset.fill && !u.pw);
+      if (!confirm(`Cấp mật khẩu mới cho ${list.length} học viên chưa có mật khẩu hiển thị? Mật khẩu cũ của các em sẽ không dùng được nữa.`)) return;
+      for (const u of list) await api(`/api/admin/users/${u.id}/reset-password`, { method: 'POST', body: {} });
+      toast(`Đã cấp mật khẩu mới cho ${list.length} học viên`); await loadAll(); tabUsers();
+    });
+    document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Đã chép: ' + b.dataset.copy); } catch { toast(b.dataset.copy); } });
   };
   document.getElementById('q').oninput = render; document.getElementById('cf').onchange = render; render();
-  document.getElementById('add').onclick = addUser; document.getElementById('bulk').onclick = bulkAdd;
+  document.getElementById('add').onclick = addUser; document.getElementById('bulk').onclick = () => bulkAdd(document.getElementById('cf').value);
 }
 
 function addUser() {
@@ -204,7 +232,7 @@ function showCreated(list, errors) {
   const csv = '\ufeffHọ tên,Tên đăng nhập,Lớp,Mật khẩu\r\n' + list.map(c => [c.displayName, c.username, c.className, c.password].map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   modal(`<h3>✅ Đã tạo ${list.length} tài khoản</h3>
-    <p class="muted">Hãy lưu lại mật khẩu ngay: sau khi đóng hộp này sẽ không xem lại được (chỉ có thể đặt lại).</p>
+    <p class="muted">Mật khẩu luôn xem lại được trong tab Học viên (trừ khi học viên tự đổi).</p>
     ${errors && errors.length ? `<p class="err">${errors.map(esc).join('<br>')}</p>` : ''}
     <div class="scroll"><table><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Lớp</th><th>Mật khẩu</th></tr>${list.map(c => `<tr><td>${esc(c.displayName)}</td><td><code>${esc(c.username)}</code></td><td>${esc(c.className)}</td><td><code class="pw">${esc(c.password)}</code></td></tr>`).join('')}</table></div>
     <div class="row" style="margin-top:12px"><a class="btn" href="${url}" download="tai-khoan-hoc-vien.csv">⬇️ Tải danh sách (Excel/CSV)</a><button class="gray" data-close>Đóng</button></div>`);
@@ -214,7 +242,8 @@ async function resetPw(id) {
   const u = USERS.find(x => x.id === id);
   if (!confirm(`Đặt lại mật khẩu cho ${u.displayName}?`)) return;
   const r = await api(`/api/admin/users/${id}/reset-password`, { method: 'POST', body: {} });
-  modal(`<h3>Mật khẩu mới</h3><p>${esc(u.displayName)} (<code>${esc(u.username)}</code>): <code class="pw" style="font-size:20px">${esc(r.password)}</code></p><button data-close>Đóng</button>`);
+  modal(`<h3>Mật khẩu mới</h3><p>${esc(u.displayName)} (<code>${esc(u.username)}</code>): <code class="pw" style="font-size:20px">${esc(r.password)}</code></p><p class="muted">Mật khẩu này luôn xem lại được trong tab Học viên.</p><button data-close>Đóng</button>`);
+  await loadAll(); if (document.querySelector('#tabs button.on').dataset.t === 'users') tabUsers(); else if (document.getElementById('clsMain')) tabClasses();
 }
 function editUser(id, back) {
   const u = USERS.find(x => x.id === id);
