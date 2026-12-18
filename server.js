@@ -85,6 +85,19 @@ function syncClasses() {
     const c = (u.className || '').trim();
     if (c && !db.classes.some(x => x.name === c)) db.classes.push({ name: c, note: '', createdAt: Date.now() });
   }
+  // Chuyển quyền chơi cũ (giao cho từng học viên) thành quyền của lớp, nếu cả lớp giống nhau
+  for (const c of db.classes) {
+    if (c.accessMigrated) continue;
+    const mem = db.users.filter(u => u.role === 'student' && u.className === c.name);
+    c.access = c.access || {};
+    const gids = new Set(mem.flatMap(u => Object.keys(u.access || {})));
+    for (const gid of gids) {
+      if (c.access[gid]) continue;
+      const vals = mem.map(u => JSON.stringify((u.access || {})[gid] || null));
+      if (vals[0] !== 'null' && vals.every(v => v === vals[0])) { c.access[gid] = JSON.parse(vals[0]); for (const u of mem) delete u.access[gid]; }
+    }
+    c.accessMigrated = true;
+  }
 }
 function ensureClass(name) {
   name = String(name || '').trim().slice(0, 40);
@@ -172,6 +185,10 @@ function accessFor(user, gameId) {
   if (!g.enabled) return null;
   const a = (user.access || {})[gameId];
   if (a) return a.allowed ? (a.difficulty || g.defaultDifficulty || 'free') : null;
+  // Theo lớp: giáo viên tick trò chơi cho cả lớp
+  const cls = user.className && (db.classes || []).find(c => c.name === user.className);
+  const ca = cls && cls.access && cls.access[gameId];
+  if (ca) return ca.allowed ? (ca.difficulty || g.defaultDifficulty || 'free') : null;
   return g.openToAll ? (g.defaultDifficulty || 'free') : null;
 }
 
@@ -345,7 +362,7 @@ async function handleApi(req, res, url) {
     if (!needAdmin()) return;
     if (p === '/api/admin/users' && m === 'GET') {
       return send(res, 200, { users: db.users.map(u => {
-        const pu = publicUser(u); pu.progress = {};
+        const pu = publicUser(u); pu.progress = {}; pu.effective = {}; for (const g of GAMES) pu.effective[g.id] = accessFor(u, g.id);
         for (const [gid, pr] of Object.entries(db.progress[u.id] || {})) pu.progress[gid] = summarize(pr);
         return pu; }) });
     }
@@ -459,6 +476,18 @@ async function handleApi(req, res, url) {
         else if (remove.has(u.id) && u.className === name) { u.className = ''; n++; }
       }
       save(); return send(res, 200, { updated: n });
+    }
+    if ((mm = p.match(/^\/api\/admin\/classes\/([^/]+)\/access$/)) && m === 'PUT') {
+      // {game, allowed, difficulty}: tick trò chơi cho cả lớp; học viên trong lớp bỏ cài đặt riêng để theo lớp
+      const name = decodeURIComponent(mm[1]);
+      const c = (db.classes || []).find(x => x.name === name);
+      if (!c) return send(res, 404, { error: 'Không thấy lớp' });
+      if (!gameById(body.game)) return send(res, 400, { error: 'Game không tồn tại' });
+      c.access = c.access || {};
+      c.access[body.game] = { allowed: !!body.allowed, difficulty: ['free', ...DIFFICULTIES].includes(body.difficulty) ? body.difficulty : 'free' };
+      let n = 0;
+      for (const u of db.users) if (u.role === 'student' && u.className === name) { if (u.access && u.access[body.game]) delete u.access[body.game]; n++; }
+      save(); return send(res, 200, { ok: true, members: n });
     }
     if (p === '/api/admin/bulk-access' && m === 'POST') {
       // {className, game, allowed, difficulty}
