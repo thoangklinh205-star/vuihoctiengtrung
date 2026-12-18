@@ -149,6 +149,20 @@ Học sinh vào vai du học sinh Việt Nam ở Bắc Kinh mùa đông (dành c
 
 Nhớ vào trang quản trị để **cấp quyền chơi trò mới** cho học sinh (giống trò Tết).
 
+## 5c. Trò chơi “Lộ trình Bắc Kinh” (bản điện thoại, HSK2 Bài 11–13)
+
+Bản gọn cho học sinh chơi trên điện thoại: màn hình dọc, chỉ cần chạm (không kéo thả), mỗi chặng 2–3 phút. Học sinh chọn nhanh 1 trong 6 nhân vật vẽ sẵn rồi đi theo lộ trình 13 chặng, chặng sau mở khi qua chặng trước:
+
+| Chặng | Bài | Kiểu chơi |
+|---|---|---|
+| 1, 5, 9 | 11, 12, 13 | Từ mới: nhìn chữ chọn nghĩa, đọc nghĩa chọn chữ, nghe chọn chữ, nhìn tranh chọn từ |
+| 2, 6, 10 | 11, 12, 13 | Ném bóng tuyết: bóng mang chữ Hán rơi xuống, chạm đúng chữ có nghĩa đề bài |
+| 3, 7, 11 | 11, 12, 13 | Ngữ pháp: điền từ vào câu, chạm từng ô để xếp câu |
+| 4, 8, 12 | 11, 12, 13 | Tàu điện ngầm: 8 ga, mỗi ga 1 câu có đồng hồ đếm ngược |
+| 13 | 11–13 | Giờ cao điểm: 12 ga trộn cả 3 bài, nhanh hơn, có bảng xếp hạng |
+
+Độ khó: Dễ (5 tim, hiện pinyin), Vừa (3 tim, chạm để xem pinyin), Khó (3 tim, bóng rơi nhanh hơn, ít thời gian hơn). Học sinh có thể bật/tắt pinyin trong ⚙️.
+
 ## 6. Thêm trò chơi mới sau này
 
 **Cách đơn giản nhất:** nhắn Claude trong dự án này (ví dụ: “làm thêm game cho Bài 16–17, chủ đề Trung thu”) kèm file bài giảng. Claude sẽ làm game và đưa thẳng lên GitHub; Render tự cập nhật sau vài phút. Game mới tự hiện trong trang quản trị, bạn chỉ cần vào **🏫 Lớp học**, chọn lớp và tick vào trò chơi đó. Tài khoản, lớp và điểm cũ giữ nguyên.
