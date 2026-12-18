@@ -29,6 +29,8 @@
   const word = zh => { const v = VOCAB[zh] || EXTRA[zh]; return v ? { zh, py: v[0], vi: v[1], lesson: v[2] || 0 } : { zh, py: '', vi: '' }; };
   const lessonWords = n => Object.keys(VOCAB).filter(k => VOCAB[k][2] === n).map(word);
   const avSvg = o => Avatar.render(S.avatar, o);
+  // thú cưng đứng cạnh, không đè lên nhân vật (nhân vật rộng ~13%, thú cưng ~7%)
+  const petX = (x, right) => { let p = right || x < 14 ? x + 10.5 : x - 10.5; if (p > 96) p = x - 10.5; return Math.max(4, Math.min(96, p)); };
   const styleName = () => (S.avatar && S.avatar.artStyle) === 'dongho' ? 'dongho' : 'chibi';
   function applyStyle() { document.body.classList.toggle('dongho', styleName() === 'dongho'); }
   const npcCfg = (who, extra) => Object.assign({ artStyle: styleName() }, NPC_CFG[who] || NPC_CFG['同学'], extra || {});
@@ -176,7 +178,7 @@
     opts = opts || {};
     return `<div class="stage ${opts.cls || ''}" id="stage"><svg class="scene" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice">${SCENES[scene]()}</svg>
       <div class="layer" id="props"></div><div class="layer" id="npcs"></div><div class="layer" id="targets"></div><div class="layer" id="bubbles"></div>
-      ${opts.noMe ? '' : `<div class="pet" id="pet" style="left:${(opts.meX || 14) - 7}%">${Avatar.pet(S.avatar)}</div><div class="avatar" id="me" style="left:${opts.meX || 14}%">${avSvg(opts.meCfg ? { } : undefined)}</div>`}</div>`;
+      ${opts.noMe ? '' : `<div class="pet" id="pet" style="left:${petX(opts.meX || 14)}%">${Avatar.pet(S.avatar)}</div><div class="avatar" id="me" style="left:${opts.meX || 14}%">${avSvg(opts.meCfg ? { } : undefined)}</div>`}</div>`;
   }
   const meEl = () => document.getElementById('me');
   async function walkTo(x) {
@@ -184,7 +186,7 @@
     const cur = parseFloat(m.style.left);
     if (Math.abs(cur - x) < .5) return;
     m.classList.toggle('flip', x < cur); m.classList.add('walk'); m.style.left = x + '%';
-    const pt = document.getElementById('pet'); if (pt) { pt.style.left = (x < cur ? x + 7 : x - 7) + '%'; pt.classList.toggle('flip', x < cur); pt.classList.add('hop'); setTimeout(() => pt.classList.remove('hop'), 1200); }
+    const pt = document.getElementById('pet'); if (pt) { pt.style.left = petX(x, x < cur) + '%'; pt.classList.toggle('flip', x < cur); pt.classList.add('hop'); setTimeout(() => pt.classList.remove('hop'), 1200); }
     await sleep(820); m.classList.remove('walk');
   }
   function anim(cls, el) { const m = el || meEl(); if (!m) return; m.classList.remove('jump', 'act', 'sad'); void m.offsetWidth; m.classList.add(cls); setTimeout(() => m.classList.remove(cls), 800); }
