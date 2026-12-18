@@ -1,0 +1,12 @@
+{
+  "title": "Lộ trình Bắc Kinh (HSK2 Bài 11–13) – bản điện thoại",
+  "short": "Lộ trình Bắc Kinh 11–13",
+  "subtitle": "北京之路",
+  "description": "Bản gọn cho điện thoại: đi từng chặng như Duolingo, xen màn Ném bóng tuyết và Tàu điện ngầm. Chỉ cần chạm, mỗi chặng 2–3 phút. Ôn Bài 11, 12, 13 (HSK2).",
+  "levels": 13,
+  "order": 3,
+  "maxScorePerLevel": 8000,
+  "tags": ["HSK2", "Bài 11", "Bài 12", "Bài 13", "Điện thoại"],
+  "cover": { "emoji": "📱🚇❄️", "bg": "linear-gradient(135deg,#0f9d58,#1e6fd9 60%,#13315c)" },
+  "levelNames": ["Bài 11 · Từ mới", "Bài 11 · Ném bóng tuyết", "Bài 11 · Ngữ pháp", "Bài 11 · Tàu điện ngầm", "Bài 12 · Từ mới", "Bài 12 · Ném bóng tuyết", "Bài 12 · Ngữ pháp", "Bài 12 · Tàu điện ngầm", "Bài 13 · Từ mới", "Bài 13 · Ném bóng tuyết", "Bài 13 · Ngữ pháp", "Bài 13 · Tàu điện ngầm", "Giờ cao điểm (ôn 3 bài)"]
+}
