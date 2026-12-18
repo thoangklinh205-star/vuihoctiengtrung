@@ -588,7 +588,17 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) send(res, 500, { error: 'Lỗi máy chủ' });
   }
 });
-loadDb().then(() => { syncClasses(); GAMES = loadGames(); server.listen(PORT, () => {
+// Quên mật khẩu giáo viên: đặt biến môi trường DAT_LAI_MAT_KHAU = mật khẩu mới (ít nhất 6 ký tự),
+// khởi động lại, đăng nhập, rồi xoá biến đó đi.
+function resetAdminFromEnv() {
+  const pw = String(process.env.DAT_LAI_MAT_KHAU || '').trim();
+  if (!pw) return;
+  if (pw.length < 6) { console.log('DAT_LAI_MAT_KHAU quá ngắn (cần ít nhất 6 ký tự), bỏ qua.'); return; }
+  const admins = db.users.filter(u => u.role === 'admin');
+  for (const u of admins) { const { salt, hash } = hashPassword(pw); u.salt = salt; u.hash = hash; u.disabled = false; }
+  if (admins.length) { save(); console.log('Đã đặt lại mật khẩu cho tài khoản giáo viên: ' + admins.map(u => u.username).join(', ') + '. Nhớ xoá biến DAT_LAI_MAT_KHAU sau khi đăng nhập.'); }
+}
+loadDb().then(() => { syncClasses(); resetAdminFromEnv(); GAMES = loadGames(); server.listen(PORT, () => {
   console.log(`Cổng trò chơi đang chạy: http://localhost:${PORT}`);
   if (!db.users.some(u => u.role === 'admin')) console.log('Chưa có tài khoản giáo viên. Mở trang web để tạo tài khoản quản trị lần đầu.');
 });

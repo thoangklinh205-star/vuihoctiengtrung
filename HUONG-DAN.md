@@ -195,3 +195,12 @@ data/                dữ liệu khi chạy trên máy (tự tạo)
 ```
 
 Muốn sửa nội dung câu hỏi: mở `games/tet-hsk-14-15/data.js` bằng Notepad hoặc VS Code. Mỗi ải có `vocab` (từ mới), `grammar`, `dialogue`, `tasks` (câu hỏi).
+
+## Quên mật khẩu giáo viên
+
+1. Vào Render → dịch vụ của bạn → **Environment** → **Add Environment Variable**.
+2. Key: `DAT_LAI_MAT_KHAU`, Value: mật khẩu mới (ít nhất 6 ký tự) → **Save Changes**. Render tự khởi động lại trong vài phút.
+3. Đăng nhập trang web bằng tên đăng nhập giáo viên và mật khẩu mới. Nếu quên cả tên đăng nhập, xem mục **Logs** trên Render, dòng “Đã đặt lại mật khẩu cho tài khoản giáo viên: …”.
+4. Đăng nhập xong, quay lại **Environment**, **xoá biến `DAT_LAI_MAT_KHAU`** rồi Save (nếu không, mỗi lần máy chủ khởi động lại mật khẩu sẽ bị đặt lại).
+
+Nếu chạy trên máy tính: tắt máy chủ, chạy `set DAT_LAI_MAT_KHAU=matkhaumoi` (Windows) rồi `npm start`.
