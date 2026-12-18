@@ -1,5 +1,5 @@
 :root{--red:#c8102e;--red-d:#8f0b20;--gold:#f5b700;--gold-l:#ffe8a3;--cream:#fff8e7;--ink:#3b1d0f;--green:#2e9d5b;--line:#ecd9b8;--card:#fffdf7;
-  --font:"Be Vietnam Pro","Segoe UI",Roboto,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;--zh:"Noto Serif SC","Songti SC","STKaiti","KaiTi","Noto Sans SC",serif}
+  --font:"Be Vietnam Pro","Segoe UI",Roboto,"VHN Sans","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;--zh:"VHN Serif","Noto Serif SC","Songti SC","STKaiti","KaiTi","Noto Sans SC",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
 body{font-family:var(--font);color:var(--ink);background:#fbe3c0 radial-gradient(circle at 20% 10%,#fff3d6,transparent 60%);overflow-x:hidden}
