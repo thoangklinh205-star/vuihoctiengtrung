@@ -95,7 +95,7 @@
     clearTimeout(O.t); O.G = null;
     const b1 = best('easy'), b2 = best('hard');
     const stars = n => '★'.repeat(n) + '<span class="bt-off">' + '★'.repeat(3 - n) + '</span>';
-    shell(`🀄 Ôn bộ thủ <span class="zh">部首</span>`, `
+    shell(`🀄 Học bộ thủ <span class="zh">部首</span>`, `
       <p class="bt-lead">Chữ Hán được ghép từ <b>bộ thủ</b> (gợi nghĩa) và <b>phần còn lại</b> (thường gợi âm). Ôn ${O.items.length} chữ trong trò chơi này.</p>
       <button class="bt-mode easy" data-m="easy"><span class="bt-mi">🃏</span><span class="bt-mt"><b>Dễ · Bài bộ thủ</b><small>Nhìn chữ, chọn lá bài bộ thủ đúng (có tên và nghĩa bộ thủ).</small><span class="bt-st">${stars(b1.stars)} ${b1.score ? '· ' + b1.score + ' điểm' : ''}</span></span></button>
       <button class="bt-mode hard" data-m="hard"><span class="bt-mi">🧩</span><span class="bt-mt"><b>Khó · Ghép chữ thành từ</b><small>Từ bị thiếu một chữ: chọn bộ thủ + phần còn lại để ghép chữ đó.</small><span class="bt-st">${stars(b2.stars)} ${b2.score ? '· ' + b2.score + ' điểm' : ''}</span></span></button>

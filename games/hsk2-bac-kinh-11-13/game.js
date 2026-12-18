@@ -145,8 +145,8 @@
       <div class="who"><h2>${esc(st.user.displayName)}</h2>
         <div class="pills"><span class="pill2">🏅 ${sm.totalScore}</span><span class="pill2">⭐ ${sm.stars}/${LEVELS.length * 3}</span><span class="pill2">🗺️ ${sm.completed}/${LEVELS.length}</span>
         ${free ? `<select id="dsel" class="pill2">${Object.entries(DIFF).map(([k, v]) => `<option value="${k}" ${S.diffKey === k ? 'selected' : ''}>${v.name} · ${'❤️'.repeat(v.lives)}</option>`).join('')}</select>` : `<span class="pill2">${D().name} · ${'❤️'.repeat(D().lives)}</span>`}</div></div>
-      <div class="toolbar"><button class="white" id="edit">🧥 Nhân vật</button><button class="gold" id="rank">🏆 Xếp hạng</button><button class="white" id="bothu">🀄 Ôn bộ thủ</button></div></div>
-      ${cur ? `<button class="green bigplay" id="play">▶ Chơi tiếp: Ải ${cur.n} · ${esc(cur.title)}</button>` : ''}
+      <div class="toolbar"><button class="white" id="edit">🧥 Nhân vật</button><button class="gold" id="rank">🏆 Xếp hạng</button></div></div>
+      ${cur ? `<button class="green bigplay" id="play">▶ Chơi tiếp: Ải ${cur.n} · ${esc(cur.title)}</button>` : ''}<button class="bothu-big" id="bothu"><span class="bi">🀄</span><span class="bt"><b>Học bộ thủ <span class="zh">部首</span></b><small>Dễ: bài bộ thủ · Khó: ghép chữ thành từ</small></span><span class="ba">▶</span></button>
       ${groups.map(g => `<div class="lesson-row"><div class="lesson-h">${LESSON_NAME[g.ls]}</div><div class="road r${g.items.length}">${g.items.map(l => { const L = st.levels[l.n]; const ok = unlocked(l.n); const stars = L ? L.stars : 0;
         return `<div class="node ${ok ? '' : 'locked'} ${l.boss ? 'boss' : ''} ${cur && cur.n === l.n ? 'current' : ''}" data-n="${l.n}" title="${esc(l.day)} · ${esc(l.title)}">
         ${cur && cur.n === l.n ? `<div class="me-av">${avSvg({ head: true })}</div>` : ''}

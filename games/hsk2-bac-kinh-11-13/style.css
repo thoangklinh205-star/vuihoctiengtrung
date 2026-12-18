@@ -467,3 +467,12 @@ g.person.wrongp>svg{filter:drop-shadow(0 0 6px #e33)}
   .stage .building{width:15cqw;padding:3px 2px 8px;border-width:2px}.stage .building b{font-size:13px;padding:0 3px}.stage .building .wins{height:6cqw;margin-top:3px}
 }
 .stage .avatar.lane1{width:9%}.stage .npc.lane2{width:10%}
+
+/* Nút lớn "Học bộ thủ" */
+.bothu-big{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 0;padding:12px 14px;border:0;border-radius:16px;background:linear-gradient(135deg,#7b2ff7,#1e6fd9);color:#fff;text-align:left;cursor:pointer;box-shadow:0 4px 0 #3b1f8f;font:inherit}
+.bothu-big:active{transform:translateY(3px);box-shadow:0 1px 0 #3b1f8f}
+.bothu-big .bi{font-size:34px;line-height:1}
+.bothu-big .bt{flex:1;display:flex;flex-direction:column}
+.bothu-big b{font-size:19px}
+.bothu-big small{font-size:14px;opacity:.92}
+.bothu-big .ba{font-size:20px}
