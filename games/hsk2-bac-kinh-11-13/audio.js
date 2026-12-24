@@ -10,20 +10,63 @@ window.Sound = (function () {
   }
   if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
-  function speak(text, rate) {
+  // ---- Đọc tiếng Trung: ưu tiên file thu sẵn trong voice/ (chạy được trên mọi điện thoại, kể cả mở link trong Zalo),
+  // câu nào chưa có file mới dùng giọng máy của trình duyệt. ----
+  const CLIPS = window.VOICE || {}, blobs = {};
+  const clipOf = t => CLIPS[String(t).replace(/[，。！？、：“”"'\s,.!?:…（）()—]/g, '')];
+  const player = new Audio(); player.preload = 'auto';
+  let turn = 0, unlocked = false;
+  function load(id) {
+    if (!blobs[id]) {
+      blobs[id] = fetch(`voice/${id}.mp3`).then(r => { if (!r.ok) throw new Error('voice ' + r.status); return r.blob(); }).then(b => URL.createObjectURL(b));
+      blobs[id].catch(() => { delete blobs[id]; });
+    }
+    return blobs[id];
+  }
+  const preload = list => list.forEach(t => { const id = clipOf(t); if (id) load(id).catch(() => { }); });
+  // Điện thoại chỉ cho phát tiếng sau khi người chơi chạm màn hình: phát một đoạn im lặng ngay trong lần chạm đầu.
+  function silence() {
+    const n = 800, v = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }));
+  }
+  function unlock() {
+    try { ac(); } catch (e) { }
+    if (unlocked || !player.paused) return;
+    player.src = silence();
+    const p = player.play(); if (p) p.then(() => { unlocked = true; }).catch(() => { });
+  }
+  ['touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, true));
+
+  function synth(text, rate) {
     return new Promise(res => {
-      if (!('speechSynthesis' in window)) return res();
-      speechSynthesis.cancel();
+      if (!('speechSynthesis' in window)) return res(false);
+      if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text.replace(/___/g, '……'));
       u.lang = 'zh-CN'; if (zhVoice) u.voice = zhVoice;
       u.rate = rate || Number(localStorage.getItem('bk_rate') || 0.85);
-      u.onend = res; u.onerror = res;
-      duck(true); u.onend = () => { duck(false); res(); };
-      speechSynthesis.speak(u);
-      setTimeout(() => { duck(false); res(); }, 8000);
+      const end = () => { duck(false); res(true); };
+      u.onend = u.onerror = end; duck(true);
+      window.__utter = u; // giữ tham chiếu, tránh trình duyệt dọn mất giữa chừng
+      speechSynthesis.speak(u); setTimeout(end, 8000);
     });
   }
-  const hasVoice = () => !!zhVoice;
+  async function speak(text, rate) {
+    const my = ++turn, id = clipOf(text);
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    if (!player.paused) player.pause();
+    if (!id) return synth(text, rate);
+    try {
+      const url = await load(id); if (my !== turn) return;
+      player.src = url; duck(true); await player.play();
+      await new Promise(r => { player.onended = player.onpause = player.onerror = r; });
+      if (my === turn) duck(false);
+    } catch (e) { if (my === turn && e.name !== 'AbortError') return synth(text, rate); }
+  }
+  function stopSpeak() { turn++; if (!player.paused) player.pause(); if (window.speechSynthesis) speechSynthesis.cancel(); duck(false); }
+  const hasVoice = () => !!window.VOICE || !!zhVoice;
 
   // ---- Nhận dạng giọng nói ----
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -142,7 +185,7 @@ window.Sound = (function () {
     }
   }
   return {
-    speak, hasVoice, listen, canListen: !!SR, sfx, startMusic, stopMusic, unlock: ac,
+    speak, stopSpeak, preload, hasVoice, listen, canListen: !!SR, sfx, startMusic, stopMusic, unlock,
     get music() { return musicOn; }, set music(v) { musicOn = v; localStorage.setItem('bk_music', v ? '1' : '0'); v ? startMusic() : stopMusic(); },
     get sfxOn() { return sfxOn; }, set sfxOn(v) { sfxOn = v; localStorage.setItem('bk_sfx', v ? '1' : '0'); }
   };

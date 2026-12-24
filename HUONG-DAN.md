@@ -149,6 +149,8 @@ Học sinh vào vai du học sinh Việt Nam ở Bắc Kinh mùa đông (dành c
 
 **Đáp án chỉ hiện chữ Hán** ở mọi độ khó (kể cả Dễ); pinyin và nghĩa chỉ có ở phần câu hỏi, và ở phần giải thích sau khi chọn sai. Riêng ải 1 và ải 9 là ghép đôi nên một nửa số thẻ vẫn là nghĩa/pinyin/tranh.
 
+**Âm thanh:** game này đọc bằng file thu sẵn trong `games/hsk2-bac-kinh-11-13/voice/`, không cần giọng đọc của máy (nguồn và giấy phép: `voice/NGUON.md`). Từ hoặc câu mới thêm mà chưa có file thì dùng giọng của trình duyệt.
+
 Nhớ vào trang quản trị để **cấp quyền chơi trò mới** cho học sinh (giống trò Tết).
 
 ## 5c. Trò chơi “Lộ trình Bắc Kinh” (bản điện thoại, HSK2 Bài 11–13)

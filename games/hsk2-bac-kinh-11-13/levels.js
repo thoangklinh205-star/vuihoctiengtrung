@@ -341,23 +341,33 @@ window.PLAY = (function () {
   // ================= ẢI 5: NÉM BÓNG TUYẾT =================
   async function snowball(L) {
     const pool = E.lessonWords(12);
-    const rounds = 10; let r = 0;
+    const rounds = 10; let r = 0, skips = 0; // bỏ qua 2 câu đầu không mất mạng, từ câu thứ 3 mất 1 ❤️
     const p = stage('park', { meX: 8 });
-    const field = $('targets'); field.classList.add('field');
+    const field = $('targets'); field.classList.add('field'); Sound.preload(pool.map(w => w.zh));
     while (r < rounds) {
       const w = pool[(r + Math.floor(Math.random() * pool.length)) % pool.length];
       const others = E.sample(pool.filter(x => x.zh !== w.zh), 3);
       const mode = E.S.diffKey === 'easy' ? (r % 2 ? 'vi' : 'listen') : E.S.diffKey === 'normal' ? (r % 3 === 2 ? 'vi' : 'listen') : 'listen';
-      p.innerHTML = `<div class="q-kind">❄️ Ném trúng từ (${r + 1}/${rounds})</div><div class="q-sub">${mode === 'vi' ? `Ném vào từ có nghĩa: <b style="font-size:22px">${esc(w.vi)}</b>` : 'Nghe rồi ném bóng tuyết vào đúng đèn lồng!'} ${E.speakBtn(w.zh, mode === 'vi' ? 'Gợi ý' : 'Nghe lại')}</div>`;
-      E.bindSay(p); if (mode === 'listen') Sound.speak(w.zh);
-      const res = await lanternRound(field, [w, ...others], w);
-      if (res === 'hit') { E.ok(); }
-      else { E.bad(); E.checkDead(); p.insertAdjacentHTML('beforeend', `<div class="feedback no">${res === 'miss' ? 'Đèn lồng bay mất rồi!' : 'Ném nhầm!'} Đáp án: ${E.fullLine(w.zh, w.py, w.vi)}</div>`); E.bindSay(p); await E.wait(1600); }
+      const ask = vi => `<div class="q-kind">❄️ Ném trúng từ (${r + 1}/${rounds})</div><div class="q-sub">${vi ? `Ném vào từ có nghĩa: <b style="font-size:22px">${esc(w.vi)}</b>` : 'Nghe rồi ném bóng tuyết vào đúng đèn lồng!'} ${E.speakBtn(w.zh, vi ? 'Gợi ý' : 'Nghe lại')}</div>
+        <div class="row" style="justify-content:center;margin-top:10px">${vi ? '' : '<button class="white small" id="nohear">🔇 Không nghe được? Hiện nghĩa</button>'}<button class="white small" id="skip">⏭ Bỏ qua${skips < 2 ? '' : ' (−1 ❤️)'}</button></div>`;
+      let ctl;
+      const show = vi => {
+        p.innerHTML = ask(vi); E.bindSay(p);
+        $('skip').onclick = () => ctl && ctl.skip();
+        const nh = $('nohear'); if (nh) nh.onclick = () => show(true);
+      };
+      show(mode === 'vi'); if (mode === 'listen') Sound.speak(w.zh);
+      const res = await lanternRound(field, [w, ...others], w, c => ctl = c);
+      if (res === 'hit') E.ok(); else E.bad(null, null, res === 'skip' && ++skips <= 2);
+      const why = { hit: '✅ Trúng rồi!', miss: 'Đèn lồng bay mất rồi!', skip: skips > 2 ? 'Đã bỏ qua quá 2 câu, mất 1 ❤️.' : 'Đã bỏ qua (không mất ❤️).', wrong: 'Ném nhầm!' }[res];
+      p.innerHTML = `<div class="q-kind">❄️ Ném trúng từ (${r + 1}/${rounds})</div><div class="feedback ${res === 'hit' ? 'ok' : 'no'}">${why} ${res === 'hit' ? '' : 'Đáp án: '}${E.fullLine(w.zh, w.py, w.vi)}</div>`;
+      E.bindSay(p);
+      await E.button(p, E.G.lives <= 0 ? 'Xem kết quả' : r === rounds - 1 ? 'Hoàn thành ▶' : 'Câu tiếp theo ▶'); E.checkDead();
       r++; prog(r, rounds);
     }
     field.classList.remove('field');
   }
-  function lanternRound(field, words, ans) {
+  function lanternRound(field, words, ans, onCtl) {
     const g = E.G;
     return new Promise(res => {
       field.innerHTML = '';
@@ -372,6 +382,7 @@ window.PLAY = (function () {
       });
       let done = false, last = performance.now(), raf;
       const finish = r => { if (done) return; done = true; cancelAnimationFrame(raf); setTimeout(() => { field.innerHTML = ''; }, 500); res(r); };
+      if (onCtl) onCtl({ skip: () => finish('skip') });
       function shoot(st) {
         Sound.sfx('throw'); E.anim('act');
         const ball = document.createElement('div'); ball.className = 'snowball'; ball.style.left = '14%'; ball.style.top = '80%'; field.appendChild(ball);
@@ -742,7 +753,12 @@ window.PLAY = (function () {
     while (!ended) {
       const q = mk();
       p.innerHTML = `<div class="q-kind">${q.kind}</div><div class="q-main" style="text-align:center">${q.main} ${q.noSay ? '' : E.speakBtn(q.say)}</div>${q.sub ? `<div class="q-py" style="text-align:center">${esc(q.sub)}</div>` : ''}<div class="opts c2">${q.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="zh">${esc(o.t)}</span></button>`).join('')}</div>`;
-      E.bindSay(p); if (q.listen) Sound.speak(q.say);
+      E.bindSay(p);
+      if (q.listen) {
+        Sound.speak(q.say);
+        p.insertAdjacentHTML('beforeend', '<div class="row" style="justify-content:center;margin-top:10px"><button class="white small" id="nohear">🔇 Không nghe được? Hiện nghĩa</button></div>');
+        $('nohear').onclick = e => { e.target.parentElement.innerHTML = `<b>${esc(E.word(q.say).vi)}</b>`; };
+      }
       const btns = [...p.querySelectorAll('.opt')];
       const r = await Promise.race([tapOne(btns), timeOver]);
       if (E.G !== g) throw new E.Abort();

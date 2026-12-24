@@ -152,7 +152,7 @@
         ${cur && cur.n === l.n ? `<div class="me-av">${avSvg({ head: true })}</div>` : ''}
         <div class="disk"><span class="ico">${ok ? l.icon : '🔒'}</span><span class="num">${l.n}</span></div>
         <div class="st">${L && L.passed ? '⭐'.repeat(stars) + '<span class="off">' + '⭐'.repeat(3 - stars) + '</span>' : ''}</div>
-        <div class="nm">${esc(l.title)}</div><div class="dt">${esc(l.day)}</div></div>`; }).join('')}</div></div>`).join('')}</div>`;
+        <div class="nm">${esc(l.title)}</div><div class="dt">${esc(l.day)}</div></div>`; }).join('')}</div></div>`).join('')}<p class="note" style="text-align:center">Giọng đọc: <a href="https://github.com/hugolpz/audio-cmn/" target="_blank" rel="noopener">Audio-CMN</a> (CC BY-SA 4.0: Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez) · Kokoro</p></div>`;
     document.querySelectorAll('.node').forEach(n => n.onclick = () => { const k = Number(n.dataset.n); if (unlocked(k)) { Sound.sfx('click'); level(LEVELS[k - 1]); } else { Sound.sfx('bad'); n.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 300); } });
     const pl = document.getElementById('play'); if (pl) pl.onclick = () => level(cur);
     document.getElementById('edit').onclick = document.getElementById('av').onclick = () => creator(false);
@@ -208,7 +208,7 @@
   class Abort extends Error { }
   class Dead extends Error { }
   const timers = new Set();
-  function stopAll() { timers.forEach(t => { clearInterval(t); clearTimeout(t); }); timers.clear(); if (window.speechSynthesis) speechSynthesis.cancel(); }
+  function stopAll() { timers.forEach(t => { clearInterval(t); clearTimeout(t); }); timers.clear(); Sound.stopSpeak(); }
   function level(L) {
     stopAll();
     G = { L, lives: D().lives, score: 0, combo: 0, maxCombo: 0, correct: 0, mistakes: 0, total: 0, start: Date.now(), id: Math.random() };
