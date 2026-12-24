@@ -147,6 +147,8 @@ Học sinh vào vai du học sinh Việt Nam ở Bắc Kinh mùa đông (dành c
 | 12 | 13 | Viết thiệp năm mới (希望, 新年快乐) |
 | 13 | 11–13 | Ải trùm: trả lời nhanh trộn cả 3 bài, có bảng xếp hạng |
 
+**Đáp án chỉ hiện chữ Hán** ở mọi độ khó (kể cả Dễ); pinyin và nghĩa chỉ có ở phần câu hỏi, và ở phần giải thích sau khi chọn sai. Riêng ải 1 và ải 9 là ghép đôi nên một nửa số thẻ vẫn là nghĩa/pinyin/tranh.
+
 Nhớ vào trang quản trị để **cấp quyền chơi trò mới** cho học sinh (giống trò Tết).
 
 ## 5c. Trò chơi “Lộ trình Bắc Kinh” (bản điện thoại, HSK2 Bài 11–13)

@@ -2,7 +2,8 @@
 window.PLAY = (function () {
   const $ = id => document.getElementById(id);
   const esc = s => E.esc(s);
-  const O = (zh, ok, py, vi) => ({ ok: !!ok, html: `<span class="zh">${esc(zh)}</span>${E.S.showPy && py ? `<small>${esc(py)}</small>` : ''}${E.D().vi && vi ? `<small class="ovi">${esc(vi)}</small>` : ''}` });
+  // Đáp án CHỈ hiện chữ Hán (mọi độ khó). Pinyin và nghĩa của câu đúng chỉ hiện ở phần giải thích sau khi đã chọn sai.
+  const O = (zh, ok, py, vi) => ({ ok: !!ok, zh, py, vi, html: `<span class="zh">${esc(zh)}</span>` });
   const who = (name, note) => `<div class="who-line"><span class="face">${E.npcSvg(name, true)}</span><b>${name}</b> <span class="note">· ${esc(NPC_VI[name] || '')}${note ? ' · ' + note : ''}</span></div>`;
   const NUM = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
   const numZh = n => n <= 10 ? NUM[n] : n < 20 ? '十' + (n % 10 ? NUM[n % 10] : '') : NUM[Math.floor(n / 10)] + '十' + (n % 10 ? NUM[n % 10] : '');
@@ -48,7 +49,7 @@ window.PLAY = (function () {
     const mode = E.S.diffKey === 'hard' ? 'py' : E.S.diffKey === 'normal' ? 'mix' : 'vi';
     let tiles = [];
     words.forEach((w, i) => {
-      tiles.push({ pair: i, side: 'zh', html: `<span class="zh big">${esc(w.zh)}</span>${E.S.diffKey === 'easy' ? `<small>${esc(w.py)}</small>` : ''}` });
+      tiles.push({ pair: i, side: 'zh', html: `<span class="zh big">${esc(w.zh)}</span>` });
       const useImg = IMG_OK.has(w.zh) && imgCount[IMG[w.zh]] === 1 && Math.random() < .5;
       const m = mode === 'mix' ? (Math.random() < .5 ? 'vi' : 'py') : mode;
       tiles.push({ pair: i, side: 'b', html: useImg ? `<img src="img/${IMG[w.zh]}.jpg" alt="">` : m === 'py' ? `<span class="py">${esc(w.py)}</span>` : `<span class="vi">${esc(w.vi)}</span>` });
@@ -162,7 +163,7 @@ window.PLAY = (function () {
     // D. Bệnh viện
     p = stage('hospital', { meX: 20 });
     const doc = E.addNpc('医生', 72);
-    await E.ask(p, { kind: '🚪 Vào phòng khám', q: who('医生'), zh: '请进！', py: 'Qǐng jìn!', vi: 'Mời vào!', options: [O('Đi vào phòng 进去', 1), O('Đi ra ngoài 出去', 0), O('Về ký túc xá 回宿舍', 0)], time: 20, onPick: r => r && E.walkTo(50) }); next();
+    await E.ask(p, { kind: '🚪 Vào phòng khám', q: who('医生'), zh: '请进！', py: 'Qǐng jìn!', vi: 'Mời vào!', options: [O('进去', 1, 'jìnqu', 'đi vào phòng'), O('出去', 0), O('回宿舍', 0)], time: 20, onPick: r => r && E.walkTo(50) }); next();
     p.innerHTML = '';
     await bodyTap(p, [{ zh: '你哪儿不舒服？', py: 'Nǐ nǎr bù shūfu?', vi: 'Em khó chịu ở đâu?', sub: 'Bấm vào chỗ bạn đang đau (xem tranh)', img: 'headache', ans: 'head', reply: '我头疼。' },
       { zh: '请动一动你的手。', py: 'Qǐng dòng yi dòng nǐ de shǒu.', vi: 'Em cử động tay thử xem.', sub: 'Bác sĩ bảo cử động bộ phận nào? Bấm vào đó.', ans: 'hand', reply: '手不疼。' }], next);
@@ -227,7 +228,7 @@ window.PLAY = (function () {
     let p = stage('street', { meX: 6 });
     const shops = E.shuffle([['药店', 'yàodiàn', 'hiệu thuốc'], ['饭店', 'fàndiàn', 'nhà hàng'], ['书店', 'shūdiàn', 'hiệu sách'], ['商店', 'shāngdiàn', 'cửa hàng']]);
     promptBox(p, '🗺️ Tìm đường · 找药店', 'Phố hutong có nhiều cửa hàng. Bấm vào biển <b>hiệu thuốc</b>.', '药店在哪儿？', 'Yàodiàn zài nǎr?', 'Hiệu thuốc ở đâu?');
-    const els = shops.map((s, i) => target(`<div class="shop-sign">${esc(s[0])}</div>${E.D().py === 'show' ? `<div class="p">${s[1]}</div>` : ''}`, 12 + i * 25, 30, 'signboard', { zh: s[0] }));
+    const els = shops.map((s, i) => target(`<div class="shop-sign">${esc(s[0])}</div>`, 12 + i * 25, 30, 'signboard', { zh: s[0] }));
     let el = await tapOne(els);
     E.anim('jump');
     if (el.dataset.zh === '药店') { el.classList.add('right'); E.ok(); }
@@ -242,7 +243,7 @@ window.PLAY = (function () {
       { k: '眼药水', py: 'yǎnyàoshuǐ', vi: 'thuốc nhỏ mắt', c: '#43a047', price: 32, dose: [4, 2] },
       { k: '维生素', py: 'wéishēngsù', vi: 'vitamin', c: '#fb8c00', price: 60, dose: [1, 1] }
     ];
-    const items = E.shuffle(goods).map((g, i) => Object.assign(target(`<div class="ic">${ICON.pill(g.c)}</div><div class="l">${g.k}</div>${E.D().py === 'show' ? `<div class="p">${g.py}</div>` : ''}<div class="price">${g.price}块</div>`, 22 + i * 18, 44, 'shelf-item', { k: g.k }), { g }));
+    const items = E.shuffle(goods).map((g, i) => Object.assign(target(`<div class="ic">${ICON.pill(g.c)}</div><div class="l">${g.k}</div><div class="price">${g.price}块</div>`, 22 + i * 18, 44, 'shelf-item', { k: g.k }), { g }));
     await E.talk(p, [{ who: '店员', ...T('今天买药的人好多！你能帮我一下吗？', 'Jīntiān mǎi yào de rén hǎo duō! Nǐ néng bāng wǒ yíxià ma?', 'Hôm nay người mua thuốc đông quá! Em giúp chị một chút được không?') }]);
     const orders = E.shuffle([
       { who: '奶奶', ...T('我的头很疼，晚上不能睡觉。', 'Wǒ de tóu hěn téng, wǎnshang bù néng shuìjiào.', 'Tôi đau đầu lắm, tối không ngủ được.'), ans: '头疼药' },
@@ -363,7 +364,7 @@ window.PLAY = (function () {
       const speed = { easy: .1, normal: .13, hard: .16 }[E.S.diffKey];
       const ls = E.shuffle(words).map((w, i) => {
         const el = document.createElement('div'); el.className = 'lantern-t';
-        el.innerHTML = `<svg viewBox="0 0 60 80"><line x1="30" y1="0" x2="30" y2="10" stroke="#5a3520" stroke-width="2"/><ellipse cx="30" cy="40" rx="28" ry="30" fill="#d7263d"/><rect x="16" y="8" width="28" height="7" fill="#f5c542"/><rect x="16" y="66" width="28" height="7" fill="#f5c542"/><path d="M24,73 v6 M30,73 v7 M36,73 v6" stroke="#f5c542" stroke-width="2"/></svg><div class="lw"><span class="zh">${esc(w.zh)}</span>${E.S.diffKey === 'easy' ? `<small>${esc(w.py)}</small>` : ''}</div>`;
+        el.innerHTML = `<svg viewBox="0 0 60 80"><line x1="30" y1="0" x2="30" y2="10" stroke="#5a3520" stroke-width="2"/><ellipse cx="30" cy="40" rx="28" ry="30" fill="#d7263d"/><rect x="16" y="8" width="28" height="7" fill="#f5c542"/><rect x="16" y="66" width="28" height="7" fill="#f5c542"/><path d="M24,73 v6 M30,73 v7 M36,73 v6" stroke="#f5c542" stroke-width="2"/></svg><div class="lw"><span class="zh">${esc(w.zh)}</span></div>`;
         const st = { el, w, x: 30 + i * 18 + Math.random() * 5, y: 108 + Math.random() * 25, v: speed * (.75 + Math.random() * .5), wob: Math.random() * 6 };
         el.style.left = st.x + '%'; el.style.top = st.y + '%'; field.appendChild(el);
         el.onpointerdown = e => { e.preventDefault(); if (!done) shoot(st); };
@@ -415,12 +416,12 @@ window.PLAY = (function () {
       const fx = document.createElement('div'); fx.className = 'tvtemp'; fx.innerHTML = `<b>${day.d}</b><br>今天 ${day.t[0]}°C<br>明天 ？`; $('props').appendChild(fx);
       // 1. Thời tiết
       await E.ask(p, { kind: `📺 Bản tin ${day.d}`, q: who('王一雪', 'MC thời tiết') + 'Nghe dự báo rồi chọn thời tiết <b>ngày mai</b>.', zh: day.zh, py: day.py, vi: day.vi, hideZh: E.S.diffKey === 'hard',
-        options: Object.entries(W).map(([k, v]) => ({ ok: k === day.w, html: `<img class="optimg" src="img/${v[3]}.jpg" alt=""><span class="zh">${v[0]}</span>${E.S.showPy ? `<small>${v[1]}</small>` : ''}` })), cols: 4, time: 40,
+        options: Object.entries(W).map(([k, v]) => ({ ok: k === day.w, html: `<img class="optimg" src="img/${v[3]}.jpg" alt=""><span class="zh">${v[0]}</span>` })), cols: 4, time: 40,
         onPick: () => { fx.innerHTML = `<b>${day.d}</b><br>今天 ${day.t[0]}°C<br>明天 ${day.t[1]}°C · <span class="zh">${W[day.w][0]}</span>`; } });
       prog(++step, total);
       // 2. Mặc gì / làm gì
       await E.ask(p, { kind: '🧥 Chuẩn bị', q: `Ngày mai: <b class="zh">${W[day.w][0]}</b>, ${day.t[1]}°C. Bạn nên làm gì?`, zh: day.zh, py: day.py, vi: day.vi, autoSpeak: false,
-        options: day.opts.map(k => ({ ok: k === day.ans, html: `<span class="optav">${Avatar.render(Object.assign({}, E.S.avatar, OUT[k].cfg))}</span><span class="zh">${OUT[k].zh}</span>${E.S.showPy ? `<small>${OUT[k].py}</small>` : ''}${E.D().vi ? `<small class="ovi">${OUT[k].vi}</small>` : ''}` })), cols: 3, time: 40,
+        options: day.opts.map(k => ({ ok: k === day.ans, zh: OUT[k].zh, py: OUT[k].py, vi: OUT[k].vi, html: `<span class="optav">${Avatar.render(Object.assign({}, E.S.avatar, OUT[k].cfg))}</span><span class="zh">${OUT[k].zh}</span>` })), cols: 3, time: 40,
         onPick: (r, op) => { E.setMe(OUT[day.ans].cfg); } });
       E.walkTo(17); wxFx(day.w);
       prog(++step, total);
@@ -467,7 +468,7 @@ window.PLAY = (function () {
         E.bindSay(p); Sound.sfx('ding'); await E.wait(700); Sound.speak(ann);
         await E.wait(2200);
         cur = nx; drawLine(cur, false); st.classList.remove('moving');
-        p.innerHTML = `<div class="q-kind">🚉 ${esc(ST[cur][0])}站到了</div><div class="q-sub">Tàu dừng ở ga <b class="zh">${esc(ST[cur][0])}</b>${E.S.showPy ? ` (${ST[cur][1]})` : ''}. Bạn có xuống không?</div><div class="row" style="justify-content:center"><button class="green" id="off">🚪 下车 Xuống tàu</button><button class="white" id="stay">⏭ 不下车 Ở lại</button></div>`;
+        p.innerHTML = `<div class="q-kind">🚉 ${esc(ST[cur][0])}站到了</div><div class="q-sub">Tàu dừng ở ga <b class="zh">${esc(ST[cur][0])}</b>${E.S.showPy ? ` (${ST[cur][1]})` : ''}. Bạn có xuống không?</div><div class="row" style="justify-content:center"><button class="green" id="off">🚪 下车</button><button class="white" id="stay">⏭ 不下车</button></div>`;
         const b = await tapOne([$('off'), $('stay')]); E.alive(g);
         const off = b.id === 'off';
         if (off && cur === m.to) { E.ok(); E.walkTo(85); break; }
@@ -584,7 +585,7 @@ window.PLAY = (function () {
     E.G.mistakes += Math.max(0, Math.floor((misses - 8) / 3));
     // Câu hỏi thêm về bài 13
     const p = $('game').firstElementChild;
-    await E.ask(p, { kind: '📖 Đọc hiểu', q: '“这一年王老师教我们中文，每天工作都很累。” — Câu này nói gì?', options: [O('Cô Vương dạy tiếng Trung, ngày nào cũng vất vả.', 1), O('Cô Vương học tiếng Trung một năm.', 0), O('Cô Vương mỗi ngày đều rất vui.', 0)], time: 40 });
+    await E.ask(p, { kind: '📖 Đọc hiểu', q: '“这一年王老师教我们中文，每天工作都很累。” — Câu nào đúng với đoạn trên?', options: [O('王老师工作很累。', 1, 'Wáng lǎoshī gōngzuò hěn lèi.', 'Cô Vương làm việc rất vất vả.'), O('王老师在学中文。', 0), O('王老师没有工作。', 0)], time: 40 });
   }
 
   // ================= ẢI 10: TIỆM HOA =================
@@ -693,7 +694,7 @@ window.PLAY = (function () {
         <p class="ind">谢谢您这一年<span class="bl" data-b="1"></span>我们中文。我们都非常爱上中文课。</p>
         <p class="ind"><span class="bl" data-b="2"></span>您<span class="bl" data-b="3"></span>好，高高兴兴地过个新年！</p>
         <p class="sig">—— 您的学生 ${esc(name)}</p></div></div>
-      <div class="tiles" id="pool">${pool.map(w => `<button class="tile" data-w="${esc(w)}">${esc(w)}${E.S.showPy && E.word(w).py ? `<small>${esc(E.word(w).py)}</small>` : ''}</button>`).join('')}</div>
+      <div class="tiles" id="pool">${pool.map(w => `<button class="tile" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>
       <div class="row" style="justify-content:flex-end"><button id="chk">✔ Kiểm tra thiệp</button></div>`;
     let cur = 0; const fill = Array(4).fill(null);
     const bl = [...p.querySelectorAll('.bl')];
@@ -730,16 +731,17 @@ window.PLAY = (function () {
     const timeOver = new Promise(res => { const st = E.countdown(secs, () => { ended = true; res('time'); }, l => { const c = $('clock'); if (c) { c.textContent = l; c.classList.toggle('low', l <= 10); } }); });
     const mk = () => {
       const t = Math.random();
-      if (t < .3) { const f = BOSS_FILL[Math.floor(Math.random() * BOSS_FILL.length)]; return { kind: '✏️ Điền từ', main: f.zh.replace('___', '<span class="blank">？</span>'), sub: E.D().vi ? f.vi : '', say: f.zh.replace('___', f.a), opts: E.shuffle(f.o).map(o => ({ t: o, ok: o === f.a })) }; }
+      if (t < .3) { const f = BOSS_FILL[Math.floor(Math.random() * BOSS_FILL.length)]; return { kind: '✏️ Điền từ', main: f.zh.replace('___', '<span class="blank">？</span>'), sub: E.D().vi ? f.vi : '', say: f.zh.replace('___', f.a), noSay: true, opts: E.shuffle(f.o).map(o => ({ t: o, ok: o === f.a })) }; }
       const w = all[Math.floor(Math.random() * all.length)];
-      const others = E.sample(all.filter(x => x.zh !== w.zh && x.vi !== w.vi), 3);
-      if (t < .55) return { kind: '📖 Nghĩa là gì?', main: esc(w.zh), sub: E.S.showPy ? w.py : '', say: w.zh, opts: E.shuffle([w, ...others]).map(o => ({ t: o.vi, ok: o.zh === w.zh, vi: 1 })) };
+      const near = ['正', '着']; // cùng nghĩa "đang", không để chung một câu
+      const others = E.sample(all.filter(x => x.zh !== w.zh && x.vi !== w.vi && !(near.includes(w.zh) && near.includes(x.zh))), 3);
+      if (t < .55) return { kind: '📖 Chọn chữ có nghĩa này', main: esc(w.vi), sub: '', say: w.zh, noSay: true, opts: E.shuffle([w, ...others]).map(o => ({ t: o.zh, ok: o.zh === w.zh })) };
       if (t < .8) return { kind: '👂 Nghe chọn chữ', main: '🔊', listen: true, say: w.zh, opts: E.shuffle([w, ...others]).map(o => ({ t: o.zh, ok: o.zh === w.zh })) };
-      return { kind: '🔤 Pinyin', main: esc(w.zh), sub: E.D().vi ? w.vi : '', say: w.zh, opts: E.shuffle([w, ...others]).map(o => ({ t: o.py, ok: o.zh === w.zh, vi: 1 })) };
+      return { kind: '🔤 Chọn chữ có pinyin này', main: esc(w.py), sub: '', say: w.zh, opts: E.shuffle([w, ...others]).map(o => ({ t: o.zh, ok: o.zh === w.zh })) };
     };
     while (!ended) {
       const q = mk();
-      p.innerHTML = `<div class="q-kind">${q.kind}</div><div class="q-main" style="text-align:center">${q.main} ${E.speakBtn(q.say)}</div>${q.sub ? `<div class="q-py" style="text-align:center">${esc(q.sub)}</div>` : ''}<div class="opts c2">${q.opts.map((o, i) => `<button class="opt" data-i="${i}">${o.vi ? esc(o.t) : `<span class="zh">${esc(o.t)}</span>`}</button>`).join('')}</div>`;
+      p.innerHTML = `<div class="q-kind">${q.kind}</div><div class="q-main" style="text-align:center">${q.main} ${q.noSay ? '' : E.speakBtn(q.say)}</div>${q.sub ? `<div class="q-py" style="text-align:center">${esc(q.sub)}</div>` : ''}<div class="opts c2">${q.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="zh">${esc(o.t)}</span></button>`).join('')}</div>`;
       E.bindSay(p); if (q.listen) Sound.speak(q.say);
       const btns = [...p.querySelectorAll('.opt')];
       const r = await Promise.race([tapOne(btns), timeOver]);
