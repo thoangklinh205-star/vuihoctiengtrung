@@ -347,7 +347,7 @@
         box.querySelectorAll('button').forEach((b, j) => { if (opts[j].ok) b.classList.add('right'); });
         if (o.onPick) o.onPick(right, i >= 0 ? opts[i] : null);
         if (right) { ok(o.factor); feedback(p, true, o.explainOk ? o.explain : '', !!o.explainOk).then(() => res(true)); }
-        else { bad(); feedback(p, false, (i < 0 ? '⏱ Hết giờ! ' : '') + (o.explain || ''), true).then(() => res(false)); }
+        else { bad(); const a = opts.find(x => x.ok); const ans = a && a.zh && (a.py || a.vi) ? `<div>Đáp án: ${fullLine(a.zh, a.py, a.vi)}</div>` : ''; feedback(p, false, (i < 0 ? '⏱ Hết giờ! ' : '') + (o.explain || '') + ans, true).then(() => res(false)); }
       };
       opts.forEach((op, i) => { const b = document.createElement('button'); b.className = 'opt'; b.innerHTML = op.html; b.onclick = () => { Sound.sfx('click'); pick(i, b); }; box.appendChild(b); });
       if (o.time) stopT = countdown(Math.round(o.time * D().timer), () => { if (G === g) pick(-1); });
@@ -364,7 +364,7 @@
         <div class="row" style="justify-content:flex-end"><button class="white" id="clr">↺ Làm lại</button><button id="chk" disabled>Kiểm tra</button></div>`;
       const draw = () => {
         p.querySelector('#ans').innerHTML = picked.map((x, k) => `<button class="tile" data-k="${k}">${esc(x.t)}</button>`).join('');
-        p.querySelector('#pool').innerHTML = tiles.filter(x => !picked.includes(x)).map(x => `<button class="tile" data-i="${x.i}">${esc(x.t)}${S.showPy && word(x.t).py ? `<small>${esc(word(x.t).py)}</small>` : ''}</button>`).join('');
+        p.querySelector('#pool').innerHTML = tiles.filter(x => !picked.includes(x)).map(x => `<button class="tile" data-i="${x.i}">${esc(x.t)}</button>`).join('');
         p.querySelectorAll('#pool .tile').forEach(b => b.onclick = () => { Sound.sfx('click'); picked.push(tiles.find(x => x.i == b.dataset.i)); draw(); });
         p.querySelectorAll('#ans .tile').forEach(b => b.onclick = () => { picked.splice(Number(b.dataset.k), 1); draw(); });
         p.querySelector('#chk').disabled = picked.length !== tiles.length;
