@@ -370,7 +370,7 @@ window.PLAY = (function () {
         return st;
       });
       let done = false, last = performance.now(), raf;
-      const finish = r => { if (done) return; done = true; cancelAnimationFrame(raf); setTimeout(() => { field.innerHTML = ''; }, 500); res(r); };
+      const finish = r => { if (done) return; done = true; cancelAnimationFrame(raf); setTimeout(() => { ls.forEach(st => st.el.remove()); }, 500); res(r); }; // chỉ xoá đèn lồng của lượt này, không xoá lượt sau
       function shoot(st) {
         Sound.sfx('throw'); E.anim('act');
         const ball = document.createElement('div'); ball.className = 'snowball'; ball.style.left = '14%'; ball.style.top = '80%'; field.appendChild(ball);
